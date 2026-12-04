@@ -2,6 +2,9 @@
 
 A change to the workbook's wording or layout must update ``fixtures/workbook_snapshot.json``
 on purpose. Regenerate it with ``DDTOOLS_UPDATE_SNAPSHOT=1 pytest tests/test_workbook_snapshot.py``.
+
+Page text is compared without whitespace, because pypdf releases differ in where they
+infer spaces.
 """
 
 import datetime
@@ -77,7 +80,7 @@ def test_the_workbook_matches_its_snapshot(mossy):
     assert got["pages"] == want["pages"]
     assert got["fields"] == want["fields"], "field names, order and labels are stable"
     assert got["headings"] == want["headings"], "the import's section titles are stable"
-    assert got["text"] == want["text"]
+    assert ["".join(t.split()) for t in got["text"]] == ["".join(t.split()) for t in want["text"]]
 
 
 def test_every_section_title_is_in_the_workbook(mossy):

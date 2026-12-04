@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed:** `ddtools init` now writes the short `.gitattributes`, with only the rules a campaign
+  repo uses.
+
 ## 0.3.1
 
 - **Changed:** `pypdf` is now `>=7,<8`, so projects can use pypdf 7 alongside ddtools.
