@@ -102,6 +102,17 @@ jobs:
           ../venv/bin/ddtools build Test_Hero
           ../venv/bin/ddtools check Test_Hero
 
+      # Layout check of the PDFs the test character produced, with the pdfcheck image.
+      # Informational for now: the fill-in workbook has headings at the foot of a page,
+      # so findings are shown without failing the job.
+      - name: Check the PDF layout (pdfcheck)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/campaign"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work:ro" \
+            ghcr.io/modem7/tooling-pdfcheck:0.1.1 Test_Hero/pdf/*.pdf
+
   template-matches-init:
     name: Template repo matches ddtools init
     runs-on: ubuntu-latest
