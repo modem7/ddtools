@@ -115,6 +115,10 @@ jobs:
 
   template-matches-init:
     name: Template repo matches ddtools init
+    # Informational: dnd-campaign-template follows `ddtools init` through its own daily
+    # "Sync from ddtools" workflow, so a change to init is expected to show a difference
+    # here until that sync PR merges. It must not block ddtools PRs (or Renovate).
+    continue-on-error: true
     runs-on: ubuntu-latest
     needs: [syntax-check]
     steps:

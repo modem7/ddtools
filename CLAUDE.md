@@ -16,8 +16,8 @@
 - **`ddtools.pdfstyle` values** set every campaign's look; a change there changes every
   PDF.
 - **`ddtools init` never touches an edited file** (it compares with what it wrote, from
-  `.ddtools-init.yaml`), and the template repo must match its output
-  (CI checks this).
+  `.ddtools-init.yaml`), and the template repo follows its output: its daily "Sync from
+  ddtools" workflow opens a PR when init changes. The CI check for this is informational.
 - **Releases:** bump `__version__`, add a `CHANGELOG.md` section, merge, then run the
   Release workflow (Actions → Release → Run workflow) or push the tag `vX.Y.Z`.
 - Never push to `master`: branch and open a PR.
