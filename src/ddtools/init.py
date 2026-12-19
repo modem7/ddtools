@@ -53,6 +53,7 @@ def _render(opts: dict) -> dict[str, str]:
         "PRIVATE": "false" if opts["public"] else "true",
         "TEMPLATE": "  is_template: true\n" if opts["template"] else "",
         "EXTENDS": "_extends: .github\n" if opts["extends"] else "",
+        "HOLDER": "Alex Lane (modem7)" if opts["owner"] == "modem7" else opts["owner"],
         # modem7's shared Renovate preset for modem7's repos; Renovate's own for anyone else.
         "RENOVATE_PRESET": "github>modem7/renovate-config" if opts["owner"] == "modem7"
         else "config:recommended",
@@ -62,6 +63,10 @@ def _render(opts: dict) -> dict[str, str]:
         for key, value in values.items():
             text = text.replace("{{" + key + "}}", value)
         out[rel] = text
+    if opts["extends"]:
+        # The shared .github repo's settings already carry the label list.
+        settings = out[".github/settings.yml"]
+        out[".github/settings.yml"] = settings.split("\nlabels:", 1)[0].rstrip("\n") + "\n"
     if opts["funding"]:
         out[".github/FUNDING.yml"] = f"buy_me_a_coffee: {opts['funding']}\n"
     return out
