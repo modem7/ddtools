@@ -40,7 +40,9 @@ def test_a_friends_repo_is_theirs(tmp_path, capsys):
         repo / ".github/ISSUE_TEMPLATE/config.yml").read_text()  # fmt: skip
     assert f"ddtools.git@v{__version__}" in (repo / "requirements.txt").read_text()
     text = _all_text(repo)
-    assert "modem7" not in text.replace("github.com/modem7/ddtools", ""), "nothing of modem7's"
+    assert "modem7" not in text.replace("github.com/modem7/ddtools", "").replace(
+        "ghcr.io/modem7/tooling-docs-lint", ""
+    ), "nothing of modem7's"
     assert not re.search(r"\{\{[A-Z_]+\}\}", text), "every placeholder is filled"
     assert "Copyright (c)" in (repo / "LICENSE").read_text() and "ash-vale" in (
         repo / "LICENSE").read_text()  # fmt: skip
@@ -56,6 +58,10 @@ def test_the_template_repo_options(tmp_path):
     assert settings["repository"]["is_template"] is True
     assert (repo / ".github/FUNDING.yml").read_text().strip() == "buy_me_a_coffee: modem7"
     assert "github>modem7/renovate-config" in (repo / "renovate.json").read_text()
+    assert "labels" not in settings, "the shared .github repo carries the labels"
+    assert (repo / ".github/workflows/docs-lint.yml").exists()
+    assert ".desloppify/" in (repo / ".gitignore").read_text()
+    assert "Alex Lane (modem7)" in (repo / "LICENSE").read_text()
 
 
 def test_rerunning_fills_blanks_and_keeps_everything(tmp_path, capsys):
@@ -98,8 +104,10 @@ def test_a_copied_template_becomes_the_friends(tmp_path, capsys):
     assert "config:recommended" in (repo / "renovate.json").read_text()
     assert "Updated .github/CODEOWNERS" in out and "Removed .github/FUNDING.yml" in out
     text = _all_text(repo)
-    assert "modem7" not in text.replace("github.com/modem7/ddtools", "").replace(
-        "github.com/modem7/dnd-campaign-template", ""), "nothing of modem7's left"  # fmt: skip
+    for public in ("github.com/modem7/ddtools", "github.com/modem7/dnd-campaign-template",
+                   "ghcr.io/modem7/tooling-docs-lint"):  # fmt: skip
+        text = text.replace(public, "")
+    assert "modem7" not in text, "nothing of modem7's left"
     marker = yaml.safe_load((repo / ".ddtools-init.yaml").read_text())
     assert marker["owner"] == "ash-vale" and marker["template"] is False
 
