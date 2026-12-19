@@ -1,7 +1,7 @@
-# https://github.com/apps/settings
+{{EXTENDS}}# https://github.com/apps/settings
 # https://github.com/repository-settings/app
 
-{{EXTENDS}}repository:
+repository:
   name: {{NAME}}
   description: D&D characters and their campaign documents, built with ddtools
   homepage: ""

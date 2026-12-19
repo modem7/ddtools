@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Changed:** `ddtools init` now matches `dnd-campaign-template`: it writes `docs-lint.yml` and
+  the `.desloppify/` ignore, puts `_extends` first in `settings.yml` and leaves out the label list
+  with `--extends`, and writes the licence holder "Alex Lane (modem7)" for owner `modem7`.
 - **Fixed:** `ddtools init` now writes the short `.gitattributes`, with only the rules a campaign
   repo uses.
 
