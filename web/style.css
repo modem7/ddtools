@@ -64,7 +64,7 @@ button, input::file-selector-button {
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: bold; }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-#errors ul { border: 2px solid var(--error); border-radius: 6px; color: var(--error); padding: 0.5rem 0.75rem 0.5rem 2rem; }
+.errors ul { border: 2px solid var(--error); border-radius: 6px; color: var(--error); padding: 0.5rem 0.75rem 0.5rem 2rem; }
 #sheets { list-style: none; margin: 0; padding: 0; }
 #sheets li {
   display: flex;

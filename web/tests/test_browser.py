@@ -155,17 +155,52 @@ class Page(unittest.TestCase):
         self.assertEqual(_values(out)["Character name"], ODD_NAME)
         self.assertNotIn("Ash Vale", _text(out))
 
-    def test_the_same_sheet_twice_gives_two_file_names(self):
+    def test_the_same_sheet_twice_is_told_apart(self):
+        self.add(self.ash)
+        rows = self.page.locator("#sheets li")
+        expect(rows).to_have_count(1, timeout=READY_MS)
+        self.add(self.ash)
+        expect(rows).to_have_count(2)
+        names = []
+        for n in (1, 2):
+            expect(rows.nth(n - 1)).to_contain_text(f"Ash Vale ({n})")
+            names.append(self.download(f"Ash Vale ({n})").name)
+        self.assertEqual(names, ["Ash_Vale_Workbook.pdf", "Ash_Vale_2_Workbook.pdf"])
+
+        self.page.get_by_role("button", name="Remove Ash Vale (2)").click()
+        expect(self.page.get_by_role("button", name="Remove Ash Vale", exact=True)).to_have_count(1)
+
+    def test_an_error_stays_while_more_files_wait(self):
+        held = []
+        self.page.route("**/ddtools.zip", held.append)  # holds the page short of ready
+        with self.page.expect_request("**/ddtools.zip"):
+            self.page.reload()
+        self.add(self.bad)
+        self.add(self.ash)
+        held[0].continue_()
+        expect(self.page.locator("#sheets li")).to_have_count(1, timeout=READY_MS)
+        errors = self.page.locator("#errors li")
+        expect(errors).to_have_count(1)
+        expect(errors).to_contain_text("notes.pdf")
+
+        self.add(self.bram)  # nothing was waiting, so the old error goes
+        expect(self.page.locator("#sheets li")).to_have_count(2)
+        expect(errors).to_have_count(0)
+
+    def test_the_download_section_says_what_a_build_is_doing(self):
         self.add(self.ash)
         expect(self.page.locator("#sheets li")).to_have_count(1, timeout=READY_MS)
-        self.add(self.ash)
-        expect(self.page.locator("#sheets li")).to_have_count(2)
-        names = []
-        for n in range(2):
-            with self.page.expect_download(timeout=READY_MS) as info:
-                self.page.locator("#downloads button").nth(n).click()
-            names.append(info.value.suggested_filename)
-        self.assertEqual(names, ["Ash_Vale_Workbook.pdf", "Ash_Vale_2_Workbook.pdf"])
+        section = self.page.get_by_role("region", name="Download")
+        self.download("Ash Vale")
+        expect(section.get_by_role("status")).to_have_text("Ash_Vale_Workbook.pdf downloaded.")
+
+        self.page.evaluate("() => { python.build = () => { throw new Error('made up'); }; }")
+        section.get_by_role("button").click()
+        expect(section.get_by_role("alert")).to_contain_text(
+            "The workbook for Ash Vale could not be built."
+        )
+        self.assertEqual(len(self.problems), 1, self.problems)  # the logged error
+        self.problems.clear()
 
     def test_dropped_files_are_added_and_boxes_are_limited(self):
         data = list(Path(self.ash).read_bytes())

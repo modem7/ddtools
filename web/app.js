@@ -34,8 +34,9 @@ const sheets = []; // {name: file name, data: Uint8Array, sheet: what summary() 
 let python = null;
 let busy = false;
 
-function say(text) {
-  $("#status").textContent = text;
+// Each section has its own status and errors, next to what was pressed.
+function say(text, where = "#status") {
+  $(where).textContent = text;
 }
 
 // Text from a sheet or a file name only ever goes in with textContent.
@@ -45,9 +46,9 @@ function element(tag, text) {
   return node;
 }
 
-function showError(message) {
-  let list = $("#errors ul");
-  if (!list) list = $("#errors").appendChild(element("ul"));
+function showError(message, where = "#errors") {
+  let list = $(`${where} ul`);
+  if (!list) list = $(where).appendChild(element("ul"));
   list.append(element("li", message));
 }
 
@@ -88,21 +89,28 @@ function describe({ species, classes, level }) {
   return [species, classes, `level ${level}`].filter(Boolean).join(", ");
 }
 
+// Sheets with the same name are numbered, so that their buttons can be told apart.
+function label(item) {
+  const name = item.sheet.name.toLowerCase();
+  const same = sheets.filter((other) => other.sheet.name.toLowerCase() === name);
+  return same.length > 1 ? `${item.sheet.name} (${same.indexOf(item) + 1})` : item.sheet.name;
+}
+
 function render() {
   const rows = [];
   const downloads = [];
   for (const item of sheets) {
     const row = element("li");
     const text = element("div");
-    text.append(element("strong", item.sheet.name), element("span", describe(item.sheet)));
+    text.append(element("strong", label(item)), element("span", describe(item.sheet)));
     const remove = element("button", "Remove");
     remove.type = "button";
-    remove.setAttribute("aria-label", `Remove ${item.sheet.name}`);
+    remove.setAttribute("aria-label", `Remove ${label(item)}`);
     remove.addEventListener("click", () => removeSheet(item));
     row.append(text, remove);
     rows.push(row);
 
-    const button = element("button", `Download workbook for ${item.sheet.name}`);
+    const button = element("button", `Download workbook for ${label(item)}`);
     button.type = "button";
     button.className = "primary";
     button.disabled = busy;
@@ -115,16 +123,16 @@ function render() {
 }
 
 function removeSheet(item) {
+  const removed = label(item);
   const index = sheets.indexOf(item);
   sheets.splice(index, 1);
   render();
-  say(`${item.sheet.name} removed.`);
+  say(`${removed} removed.`);
   const buttons = document.querySelectorAll("#sheets button");
   (buttons[Math.min(index, buttons.length - 1)] || $("#files")).focus();
 }
 
 async function addFiles(files) {
-  $("#errors").replaceChildren();
   let added = 0;
   for (const file of files) {
     say(`Reading ${file.name}…`);
@@ -164,8 +172,10 @@ async function download(item) {
   busy = true;
   const buttons = () => document.querySelectorAll("#downloads button");
   for (const button of buttons()) button.disabled = true;
-  $("#errors").replaceChildren();
-  say(`Building the workbook for ${item.sheet.name}…`);
+  const tell = (text) => say(text, "#download-status");
+  const who = label(item);
+  $("#download-errors").replaceChildren();
+  tell(`Building the workbook for ${who}…`);
   // Building holds up the page, so let the message show first.
   await new Promise((resolve) => setTimeout(resolve, 50));
   try {
@@ -177,11 +187,11 @@ async function download(item) {
     const [name, bytes] = result.toJs();
     result.destroy();
     save(name, bytes);
-    say(`${name} downloaded.`);
+    tell(`${name} downloaded.`);
   } catch (error) {
     console.error(error);
-    say("");
-    showError(`The workbook for ${item.sheet.name} could not be built.`);
+    tell("");
+    showError(`The workbook for ${who} could not be built.`, "#download-errors");
   } finally {
     busy = false;
     for (const button of buttons()) button.disabled = false;
@@ -201,8 +211,13 @@ ready.catch((error) => {
 
 // Files chosen before the page is ready wait for it, and batches are read in turn.
 let queue = ready;
+let waiting = 0;
 function queueFiles(files) {
-  if (files.length) queue = queue.then(() => addFiles(files));
+  if (!files.length) return;
+  // Old errors go only when no batch is waiting: an earlier one may not have been read yet.
+  if (!waiting) $("#errors").replaceChildren();
+  waiting += 1;
+  queue = queue.then(() => addFiles(files)).finally(() => (waiting -= 1));
 }
 
 $("#files").addEventListener("change", (event) => {

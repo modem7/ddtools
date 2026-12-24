@@ -34,7 +34,7 @@
     <label for="files">Choose sheet PDFs, or drop them here</label>
     <input type="file" id="files" accept=".pdf,application/pdf" multiple>
     <p id="status" role="status">Getting ready. This can take a little while the first time.</p>
-    <div id="errors" role="alert"></div>
+    <div id="errors" class="errors" role="alert"></div>
     <ul id="sheets"></ul>
   </section>
 
@@ -55,6 +55,8 @@
     <h2 id="download-heading">Download</h2>
     <p id="no-downloads" class="hint">Add a sheet to get its workbook.</p>
     <div id="downloads" class="buttons"></div>
+    <p id="download-status" role="status"></p>
+    <div id="download-errors" class="errors" role="alert"></div>
   </section>
 </main>
 <footer>
