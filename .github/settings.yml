@@ -5,8 +5,8 @@ _extends: .github
 repository:
   name: ddtools
   description: Build and check D&D character documents from D&D Beyond sheets
-  homepage: ""
-  topics: dnd, dungeons-and-dragons, ttrpg, dndbeyond, pdf, python
+  homepage: https://modem7.github.io/ddtools/
+  topics: dnd, dungeons-and-dragons, ttrpg, dndbeyond, pdf, python, dnd5e, character-sheet, pyodide
   private: false
   has_issues: true
   has_wiki: false
