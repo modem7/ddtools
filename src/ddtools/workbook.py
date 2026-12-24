@@ -395,11 +395,17 @@ def _backstory(wb: _Workbook) -> list[Flowable]:
     return out
 
 
+def _ticked(wb: _Workbook, label: str, options: Sequence[str], cols: int = 3) -> KeepTogether:
+    """A label and its tick boxes, never split across a page."""
+    return KeepTogether([P(label, step), wb.ticks(options, cols)])
+
+
 def _wants(wb: _Workbook) -> list[Flowable]:
     out: list[Flowable] = []
-    out.append(P("In combat, I mostly want to… <font color='#5b544c'>(tick any)</font>", step))
     out.append(
-        wb.ticks(
+        _ticked(
+            wb,
+            "In combat, I mostly want to… <font color='#5b544c'>(tick any)</font>",
             [
                 "Deal big damage",
                 "Hit lots of enemies at once",
@@ -413,17 +419,13 @@ def _wants(wb: _Workbook) -> list[Flowable]:
                 "Be hard to kill",
                 "Do cool stunts",
                 "Not sure yet",
-            ]
+            ],
         )
     )
     out.append(
-        P(
+        _ticked(
+            wb,
             "I find these hard… <font color='#5b544c'>(tick any. This is the most useful box in the workbook)</font>",
-            step,
-        )
-    )
-    out.append(
-        wb.ticks(
             [
                 "Knowing what to say in party chat",
                 "Talking to NPCs",
