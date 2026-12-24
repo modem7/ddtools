@@ -248,6 +248,7 @@ class Field(Flowable):
             borderWidth=0, fillColor=None, textColor=INK, fontName="Helvetica",
             fontSize=9 if self.lines > 1 else 10,
             fieldFlags="multiline" if self.lines > 1 else "", forceBorder=False, relative=True,
+            maxlen=0,  # reportlab stops a box at 100 characters by default
         )  # fmt: skip
 
 

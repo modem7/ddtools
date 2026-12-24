@@ -90,3 +90,11 @@ def test_ddtools_workbook_writes_it(mossy, capsys):
     assert main(["workbook", str(mossy)]) == 0
     assert (mossy / "pdf" / W.FILE).exists()
     assert W.FILE in capsys.readouterr().out
+
+
+def test_no_text_box_has_a_length_limit(mossy):
+    reader = pypdf.PdfReader(W.build_workbook(load_character(mossy)))
+    widgets = [a.get_object() for page in reader.pages for a in page.get("/Annots", [])]
+    boxes = [w for w in widgets if w.get("/FT") == "/Tx"]
+    assert boxes
+    assert [w["/T"] for w in boxes if "/MaxLen" in w] == []
