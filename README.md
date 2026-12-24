@@ -1,6 +1,15 @@
 # ddtools
 
+[![CI](https://github.com/modem7/ddtools/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/modem7/ddtools/actions/workflows/ci.yml)
+[![Web page](https://github.com/modem7/ddtools/actions/workflows/pages.yml/badge.svg?branch=master)](https://modem7.github.io/ddtools/)
+[![Latest release](https://img.shields.io/github/v/release/modem7/ddtools)](https://github.com/modem7/ddtools/releases/latest)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+[![Licence: MIT](https://img.shields.io/github/license/modem7/ddtools)](LICENSE)
+
 Build and check D&D character documents from a D&D Beyond sheet.
+
+**[Make party workbooks in your browser](https://modem7.github.io/ddtools/)**, with nothing
+to install and nothing uploaded.
 
 ## TL;DR
 
@@ -32,7 +41,7 @@ and the DM brief (bottom row) are from a made-up sample character.
 
 ## In your browser
 
-**<https://ddsheets.modem7.com>** makes party workbooks without installing anything.
+**<https://modem7.github.io/ddtools/>** makes party workbooks without installing anything.
 5E compatible.
 
 1. On D&D Beyond, open each character and choose **Export to PDF**.
@@ -61,7 +70,7 @@ secret and a spell that isn't on the sheet into the party handout, and `check` f
 Python 3.12 or later. The DejaVu fonts the documents use come with the package.
 
 ```bash
-pip install "ddtools @ git+https://github.com/modem7/ddtools.git@v0.3.0"
+pip install "ddtools @ git+https://github.com/modem7/ddtools.git@v0.3.1"
 ddtools --version
 ```
 
