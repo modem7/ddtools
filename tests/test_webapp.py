@@ -193,6 +193,21 @@ def test_one_sheet_has_no_teammates(tmp_path, sheets):
     assert [label for _, label in _party_fields(out)] == ["Ash"]
     assert "Only your own sheet was added" in text
     assert "all one" not in text and "Your teammates" not in text
+    section = text[text.index("9. You and the Party") : text.index("10. Running Gags")]
+    assert "skip yourself" not in section
+    assert "teammate" not in section.lower()
+    assert "write how you get on with others" in section
+
+
+def test_teammates_keep_the_section_9_questions(tmp_path, sheets):
+    assert "For each teammate (skip yourself)" in _text(_build(tmp_path, sheets({}, BRAM)))
+
+
+@pytest.mark.parametrize("people", [({},), ({}, BRAM, BRAM)])
+def test_no_text_box_has_a_length_limit(tmp_path, sheets, people):
+    boxes = [w for w in _widgets(_build(tmp_path, sheets(*people))) if w.get("/FT") == "/Tx"]
+    assert len(boxes) > 20
+    assert [str(w.get("/TU")) for w in boxes if "/MaxLen" in w] == []
 
 
 def test_file_names_are_unique_per_index(tmp_path, sheets):

@@ -105,13 +105,25 @@ class _Workbook:
         return escape(text) if self.attach else text
 
     @property
+    def maxlen(self) -> int:
+        """The most characters a text box takes. 100 is reportlab's default, which the
+        command-line workbook keeps; 0 is no limit."""
+        return 0 if self.attach else 100
+
+    @property
+    def alone(self) -> bool:
+        """An attach workbook made from one sheet: there is nobody else to ask about."""
+        return self.attach and not self.party
+
+    @property
     def first(self) -> str:
         """The character's first name."""
         return self.ch.name.split(" ")[0]
 
     def field(self, label: str, lines: int = 3) -> Field:
         value = self.prefill.get(label, "") if self.section == 1 else ""
-        return Field(label, lines, key=field_key(self.section, label), value=value)
+        key = field_key(self.section, label)
+        return Field(label, lines, key=key, value=value, maxlen=self.maxlen)
 
     def ticks(self, options: Sequence[str], cols: int = 3, **kw: float) -> Ticks:
         return Ticks(options, cols, key=field_key(self.section, options[0]), **kw)
@@ -127,6 +139,7 @@ class _Section(NamedTuple):
     why: str
     skip: str | None = None
     why_attach: str | None = None  # replaces ``why`` in the attach variant
+    why_alone: str | None = None  # replaces ``why`` when the attach variant has one sheet
 
 
 def example(t: str) -> Table:
@@ -594,7 +607,7 @@ def _listed_party(wb: _Workbook) -> list[Flowable]:
     intro = (
         "Your teammates, from the sheets that were added. Claude reads this table, so you don’t need their sheets."
         if wb.party
-        else "Only your own sheet was added, so the table lists just you."
+        else "Only your own sheet was added, so the table lists just you. In the box below, write how you get on with others, if you like."
     )
     rows = [(wb.ch.name, wb.ch.party_summary)]
     rows += [(p["name"], p.get("summary", "")) for p in wb.party]
@@ -629,23 +642,24 @@ def _teammate_fields(wb: _Workbook) -> list[Field]:
             n += 1
             key, text = f"{base}-{n}", f"{label} ({n})"
         used.add(key)
-        out.append(Field(text, 2, key=key))
+        out.append(Field(text, 2, key=key, maxlen=wb.maxlen))
     return out
 
 
 def _party(wb: _Workbook) -> list[Flowable]:
     out = _listed_party(wb) if wb.attach else _linked_party(wb)
     out.append(Spacer(1, 4))
-    out.append(P("For each teammate (skip yourself), answer any of these:", body))
-    out.extend(
-        bl(
-            [
-                "What do you <b>think of them</b>? (Trust, annoyed by, impressed by, protective of, suspicious of…)",
-                "What would you <b>tease them about</b>? What would you <b>ask them</b>?",
-                "What could you <b>do together</b> in a fight? (Combos, protecting each other, covering weaknesses)",
-            ]
+    if not wb.alone:
+        out.append(P("For each teammate (skip yourself), answer any of these:", body))
+        out.extend(
+            bl(
+                [
+                    "What do you <b>think of them</b>? (Trust, annoyed by, impressed by, protective of, suspicious of…)",
+                    "What would you <b>tease them about</b>? What would you <b>ask them</b>?",
+                    "What could you <b>do together</b> in a fight? (Combos, protecting each other, covering weaknesses)",
+                ]
+            )
         )
-    )
     out.extend(_teammate_fields(wb))
     out.append(Spacer(1, 3))
     out.append(
@@ -1037,6 +1051,8 @@ SECTIONS = [
         _party,
         why="party scenes are where most people get stuck. A clear idea of how you feel about each "
         "teammate gives you something to say.",
+        why_alone="party scenes are where most people get stuck. A clear idea of how you act around "
+        "others gives you something to say.",
     ),
     _Section(
         10,
@@ -1089,6 +1105,8 @@ def story(
         wb.section = s.num
         if wb.attach and s.why_attach:
             s = s._replace(why=s.why_attach)
+        if wb.alone and s.why_alone:
+            s = s._replace(why=s.why_alone)
         out += _heading(s)
         out += s.build(wb)
     out += _hand_it_to_claude(wb)

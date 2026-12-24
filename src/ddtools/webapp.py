@@ -65,8 +65,6 @@ def _put_back(pdf: Path, values: dict[str, str]) -> None:
             if value is None:
                 continue
             widget[NameObject("/V")] = widget[NameObject("/DV")] = TextStringObject(value)
-            if len(value) > 100:
-                widget.pop(NameObject("/MaxLen"), None)
     writer.set_need_appearances_writer(True)
     writer.write(pdf)
 
