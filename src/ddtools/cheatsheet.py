@@ -69,6 +69,8 @@ USE_LINE = re.compile(r"^\d|^(Action|Bonus Action|Reaction|Special)$| / ")
 USES = re.compile(r"•\s*\d+\s*/")
 
 
+NULL_END = re.compile(r"(^|\s+)null$")
+
 # A spell level: its name, its slots and its spells.
 Level = tuple[str, str, list[dict[str, str]]]
 
@@ -200,10 +202,15 @@ def _spells(sheet: Sheet, fields: dict[str, str]) -> list[Level]:
                     "savehit",
                     "duration",
                     "source",
+                    "page",
                 )
             }
             row["name"] = fields[key]
-            levels[-1][2].append(row)
+            # The export writes "120 ft./30 ft. null" where it has no second unit.
+            row["range"] = NULL_END.sub("", row["range"])
+            # Two editions differ at least in their page; only a whole repeat is left out.
+            if row not in levels[-1][2]:
+                levels[-1][2].append(row)
     return levels
 
 
@@ -332,16 +339,35 @@ def _turn(fields: dict[str, str], levels: list[Level]) -> list[ps.Flowable]:
         out.append(ps.Spacer(1, 4))
 
     groups: dict[str, list[str]] = {}
-    for _, _, spells in levels:
-        for spell in spells:
-            if group := CASTING.get(spell["castingtime"]):
-                groups.setdefault(group, []).append(spell["name"])
+    rows = [spell for _, _, spells in levels for spell in spells]
+    split = _editions_that_differ(rows)
+    for spell in rows:
+        if group := CASTING.get(spell["castingtime"]):
+            label = spell["name"]
+            if _key(label) in split and (book := _book(spell["page"])):
+                label = f"{label} ({book})"
+            groups.setdefault(group, []).append(label)
     text = "\n".join(value for _, value in _numbered(fields, r"actions(\d+)"))
     for group, names in _actions(text).items():
         groups.setdefault(group, []).extend(names)
     order = [g for g in TURN_ORDER if g in groups] + [g for g in groups if g not in TURN_ORDER]
     out += [_names(group, groups[group]) for group in order]
     return _section("On your turn", *out)
+
+
+def _book(page: str) -> str:
+    """The book in a page reference: "PHB-2024 245" is "PHB-2024"."""
+    return re.sub(r"\s*\d+$", "", page)
+
+
+def _editions_that_differ(rows: Sequence[dict[str, str]]) -> set[str]:
+    """Spells that two books give different casting times: their names need the book."""
+    books: dict[str, set[str]] = {}
+    times: dict[str, set[str]] = {}
+    for spell in rows:
+        books.setdefault(_key(spell["name"]), set()).add(_book(spell["page"]))
+        times.setdefault(_key(spell["name"]), set()).add(spell["castingtime"])
+    return {name for name in books if len(books[name]) > 1 and len(times[name]) > 1}
 
 
 def _spell_row(spell: dict[str, str]) -> list[str]:
@@ -361,22 +387,29 @@ def _spell_row(spell: dict[str, str]) -> list[str]:
         _cell(duration, 30),
         "yes" if concentration else "",
         _cell(source, 40),
+        _cell(spell["page"], 20),
     ]
 
 
 def _spell_table(levels: list[Level]) -> list[ps.Flowable]:
     """One table, with a row across it where each level starts."""
-    rows = [["Prepared", "Spell", "Time", "Range", "Hit / save", "Duration", "Conc.", "Source"]]
+    rows = [
+        ["Prepared", "Spell", "Time", "Range", "Hit / save", "Duration", "Conc.", "Source", "Page"]
+    ]
     headings = []
     for level, _, spells in levels:
         if not spells:
             continue
         headings.append(len(rows))
-        rows.append([f"<b>{_cell(level)}</b>", *[""] * 7])
+        rows.append([f"<b>{_cell(level)}</b>", *[""] * 8])
         rows += [_spell_row(spell) for spell in spells]
     if not headings:
         return []
-    table = _table(rows, [20, 30, 17, 21, 16, 26, 13, 27])
+    table = _table(rows, [18, 27, 16, 17, 14, 24, 12, 18, 24])
+    # Nine columns: less padding, so that "PHB-2024 245" keeps to one line.
+    table.setStyle(
+        ps.TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3)])
+    )
     for row in headings:
         table.setStyle(
             ps.TableStyle(
