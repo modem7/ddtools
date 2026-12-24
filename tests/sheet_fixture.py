@@ -9,6 +9,7 @@ from io import BytesIO
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
+from pypdf.generic import NameObject, TextStringObject
 from reportlab.pdfgen.canvas import Canvas
 
 MADE_UP = {
@@ -26,14 +27,21 @@ def make_sheet(path: Path, **fields: str) -> Path:
     drawn = BytesIO()
     canvas = Canvas(drawn)
     for start in range(0, len(values), PER_PAGE):
-        for row, (name, value) in enumerate(values[start : start + PER_PAGE]):
+        for row, (name, _) in enumerate(values[start : start + PER_PAGE]):
             canvas.acroForm.textfield(
-                name=name, value=value, x=50, y=750 - 40 * row, width=300, maxlen=0
+                name=name, value="", x=50, y=750 - 40 * row, width=300, maxlen=0
             )
         canvas.showPage()
     canvas.save()
 
     writer = PdfWriter(clone_from=PdfReader(drawn))
     del writer.root_object["/AcroForm"]
+    # Set after drawing: reportlab cannot draw a value outside Latin-1.
+    wanted = dict(values)
+    for page in writer.pages:
+        for reference in page.get("/Annots") or []:
+            widget = reference.get_object()
+            value = TextStringObject(wanted[str(widget["/T"])])
+            widget[NameObject("/V")] = value
     writer.write(path)
     return path

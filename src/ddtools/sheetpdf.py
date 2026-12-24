@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
@@ -30,7 +30,9 @@ class Sheet:
     species: str
     classes: str
     level: int
-    fields: dict[str, str]  # every filled field, by its name exactly as written
+    # Every filled field, by its name exactly as written. It holds the player's private
+    # text, so it is left out of the repr (logs, tracebacks).
+    fields: dict[str, str] = field(repr=False)
 
 
 def _widget_values(reader: PdfReader) -> dict[str, str]:
