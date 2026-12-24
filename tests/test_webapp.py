@@ -356,6 +356,47 @@ def test_cheat_sheet_lists_spells_by_level(tmp_path, sheets):
     assert "always Ward Reaction Self -- 1 minute yes Wizard" in spells
 
 
+def _editions(**changes):
+    """A second row for the made-up "Ward", as an export lists both editions of a spell."""
+    ward = {key[:-1]: value for key, value in STATS.items() if key.endswith("1") and "spell" in key}
+    del ward["spellHeader"], ward["spellSlotHeader"]
+    second = {**ward, **changes}
+    return {**STATS, "spellPage1": "PHB 287", **{f"{k}9": v for k, v in second.items()}}
+
+
+def _parts(text):
+    """The "On your turn" lists and the spell table."""
+    turn, spells = text.index("On your turn"), text.index("Spells by level")
+    return text[turn:spells], text[spells : text.index("Features")]
+
+
+def test_cheat_sheet_tells_two_editions_of_a_spell_apart_by_page(tmp_path, sheets):
+    turn, spells = _parts(_text(_cheat(tmp_path, sheets(_editions(spellPage="PHB-2024 339")))))
+    assert "Wizard PHB 287" in spells
+    assert "Wizard PHB-2024 339" in spells
+    assert turn.count("Ward") == 1
+    assert "(PHB" not in turn
+
+
+def test_cheat_sheet_names_the_edition_where_casting_times_differ(tmp_path, sheets):
+    two = _editions(spellPage="PHB-2024 339", spellCastingTime="1BA")
+    turn, _ = _parts(_text(_cheat(tmp_path, sheets(two))))
+    assert "Bonus actions: Quick Mend, Ward (PHB-2024), Nimble Step" in turn
+    assert "Reactions: Ward (PHB), Parry Stance" in turn
+
+
+def test_cheat_sheet_lists_identical_spell_rows_once(tmp_path, sheets):
+    _, spells = _parts(_text(_cheat(tmp_path, sheets(_editions(spellPage="PHB 287")))))
+    assert spells.count("Ward") == 1
+
+
+def test_cheat_sheet_drops_the_null_from_a_range(tmp_path, sheets):
+    odd = {**STATS, "spellRange0": "120 ft./30 ft. null", "spellRange1": "null"}
+    text = _text(_cheat(tmp_path, sheets(odd)))
+    assert "120 ft./30 ft. +4" in text
+    assert "null" not in text
+
+
 def test_cheat_sheet_gives_feature_names_and_pages_only(tmp_path, sheets):
     text = _text(_cheat(tmp_path, sheets(STATS)))
     features = text[text.index("Features") : text.index("Items")]
