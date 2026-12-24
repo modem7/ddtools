@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Added:** the web page makes a cheat sheet for each character from their exported
+  sheet, and downloads every workbook and cheat sheet as one zip.
+
 ## 0.4.0
 
 - **Added:** a web page, <https://ddsheets.modem7.com/>: add D&D Beyond PDF exports and

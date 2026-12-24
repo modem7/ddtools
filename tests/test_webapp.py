@@ -1,5 +1,6 @@
-"""The web page's side of the workbook: made-up export sheets in, a prefilled workbook out."""
+"""The web page's documents: made-up export sheets in, a workbook or cheat sheet out."""
 
+import zipfile
 from datetime import date
 
 import pypdf
@@ -7,20 +8,9 @@ import pytest
 
 from ddtools import webapp
 from ddtools.sheetpdf import read_sheet
-from sheet_fixture import make_sheet
+from sheet_fixture import PRIVATE, STATS, make_sheet
 
 TODAY = date(2026, 9, 28)
-PRIVATE = (
-    "AlliesOrganizations",
-    "AdditionalNotes1",
-    "AdditionalNotes2",
-    "Backstory",
-    "PersonalityTraits ",
-    "Ideals",
-    "Bonds",
-    "Flaws",
-    "Appearance",
-)
 NAME = "Character name"
 PLAYER = "Player name (and what to call you)"
 
@@ -303,3 +293,181 @@ def test_the_prompt_stays_with_its_heading_when_options_are_long(tmp_path, sheet
     pages = [" ".join(p.extract_text().split()) for p in pypdf.PdfReader(out).pages]
     page = next(p for p in pages if "Then: Paste the Prompt" in p)
     assert "Ask me about anything missing" in page
+
+
+def _cheat(tmp_path, party, index=0):
+    return webapp.cheat_sheet_pdf(party, index, tmp_path / "out")
+
+
+def test_cheat_sheet_has_the_numbers_and_the_names(tmp_path, sheets):
+    out = _cheat(tmp_path, sheets(STATS))
+    assert out.name == "Ash_Vale_Cheat_Sheet.pdf"
+    text = _text(out)
+    for said in (
+        "Ash Vale",
+        "Human, Fighter 3",
+        "Sailor",
+        "AC 18",
+        "HP 28",
+        "Speed 30 ft. (Walking)",
+        "Initiative +2",
+        "Proficiency +2",
+        "Hit dice 3d10",
+        "Spell save DC 12",
+        "Spell attack +4",
+        "Passive Perception 13",
+        "Passive Insight 11",
+        "Passive Investigation 10",
+        "1st level 2 Slots OO",
+        "Strength Dexterity Constitution Intelligence Wisdom Charisma",
+        "Score 16 14 8",
+        "Modifier +3 +2 -1",
+        "Save +5 •",
+        "P Athletics +5",
+        "Stealth +2",
+        "Resistances - Cold",
+        "Advantage against being charmed",
+        "Longsword +5 1d8+3 Slashing",
+        "Sling +4 1d4+2 Bludgeoning",
+        "Rope × 2 · Lucky Charm (attuned)",
+        "42 GP",
+        "7 SP",
+    ):
+        assert said in text, said
+
+
+def test_cheat_sheet_sorts_what_you_can_do_on_your_turn(tmp_path, sheets):
+    text = _text(_cheat(tmp_path, sheets(STATS)))
+    turn = text[text.index("On your turn") : text.index("Spells by level")]
+    assert "Actions: Spark, Second Wind" in turn
+    assert "Bonus actions: Quick Mend, Nimble Step" in turn
+    assert "Reactions: Ward, Parry Stance" in turn
+    assert "Special: Old Grudge" in turn
+    assert "Standard Actions" not in text
+
+
+def test_cheat_sheet_lists_spells_by_level(tmp_path, sheets):
+    text = _text(_cheat(tmp_path, sheets(STATS)))
+    spells = text[text.index("Spells by level") : text.index("Features")]
+    assert spells.index("Cantrips") < spells.index("Spark") < spells.index("1st level")
+    assert spells.index("1st level") < spells.index("Ward") < spells.index("Quick Mend")
+    assert "yes Spark 1A 60 ft. +4 Instantaneous Wizard" in spells
+    assert "always Ward 1R Self -- 1 minute yes Wizard" in spells
+
+
+def test_cheat_sheet_gives_feature_names_and_pages_only(tmp_path, sheets):
+    text = _text(_cheat(tmp_path, sheets(STATS)))
+    features = text[text.index("Features") : text.index("Items")]
+    assert "Fighter features: Fighting Style (PHB 72), Archery (PHB 72), The Iron Path" in features
+    assert "Feats: Table Joke" in features
+    assert "Short Rest" not in features
+    assert "PROSE" not in text
+
+
+def test_cheat_sheet_never_copies_private_fields(tmp_path, sheets):
+    party = sheets({**STATS, **{name: f"SECRET{i}" for i, name in enumerate(PRIVATE)}})
+    out = _cheat(tmp_path, party)
+    assert "SECRET" not in _text(out) + repr(dict(pypdf.PdfReader(out).metadata or {}))
+    assert b"SECRET" not in out.read_bytes()
+
+
+def test_cheat_sheet_holds_one_character_only(tmp_path, sheets):
+    text = _text(_cheat(tmp_path, sheets({}, {**STATS, **BRAM})))
+    for absent in ("Bramble", "Longsword", "Spark"):
+        assert absent not in text
+
+
+def test_a_bare_sheet_leaves_empty_sections_out(tmp_path, sheets):
+    text = _text(_cheat(tmp_path, sheets({})))
+    assert "Ash Vale" in text
+    for absent in ("On your turn", "Spells", "Features", "Items", "Abilities", "Defences"):
+        assert absent not in text, absent
+
+
+def test_cheat_sheet_shows_sheet_text_as_typed(tmp_path, sheets):
+    odd = {"CharacterName": "Zoë <b>& Co", "Wpn Name": "<font size=99>Axe & Co"}
+    text = _text(_cheat(tmp_path, sheets(odd)))
+    assert "Zoë <b>& Co" in text
+    assert "<font size=99>Axe & Co" in text
+
+
+def test_a_long_character_builds_on_more_pages(tmp_path, sheets):
+    many = {f"Eq Name{n}": f"Trinket {n}" for n in range(600)}
+    long = {"Wpn Name": "Blade " * 500, "Defenses": "Cold " * 900, "AC": "9" * 900}
+    out = _cheat(tmp_path, sheets({**many, **long}))
+    text = _text(out)
+    assert len(pypdf.PdfReader(out).pages) > 1
+    assert "Trinket 599" in text
+    assert "…" in text
+
+
+def test_everything_downloads_as_one_zip(tmp_path, sheets):
+    party = sheets(STATS, {**BRAM}, {})
+    out = webapp.party_zip(party, {"campaign_line": "The Salt Road"}, TODAY, tmp_path / "out")
+    assert out.name == "ddsheets.zip"
+    with zipfile.ZipFile(out) as archive:
+        assert sorted(archive.namelist()) == [
+            "Ash_Vale_2_Cheat_Sheet.pdf",
+            "Ash_Vale_2_Workbook.pdf",
+            "Ash_Vale_Cheat_Sheet.pdf",
+            "Ash_Vale_Workbook.pdf",
+            "Bramble_Reed_Cheat_Sheet.pdf",
+            "Bramble_Reed_Workbook.pdf",
+        ]
+        assert all(archive.read(name)[:5] == b"%PDF-" for name in archive.namelist())
+
+
+def test_short_words_tell_a_title_from_a_sentence(tmp_path, sheets):
+    fields = {
+        "Actions1": "=== ACTIONS ===\nSpeak with Animals\n     x\n\nYou can do it as I do\n",
+        "FeaturesTraits1": "* One with Shadows • PHB 110\n\n| Roll | Effect",
+    }
+    text = _text(_cheat(tmp_path, sheets(fields)))
+    assert "Speak with Animals" in text
+    assert "One with Shadows (PHB 110)" in text
+    assert "as I do" not in text
+    assert "Effect" not in text
+
+
+def test_an_entry_that_starts_the_second_box_is_kept(tmp_path, sheets):
+    fields = {
+        "Actions1": "=== ACTIONS ===\nFirst Move\n     x",
+        "Actions2": "Shove Them\n     Text",
+    }
+    assert "First Move, Shove Them" in _text(_cheat(tmp_path, sheets(fields)))
+
+
+def test_later_action_and_feature_boxes_are_read(tmp_path, sheets):
+    fields = {
+        "Actions3": "=== ACTIONS ===\nThird Box Move",
+        "FeaturesTraits4": "* Fourth Box Gift • PHB 1",
+    }
+    text = _text(_cheat(tmp_path, sheets(fields)))
+    assert "Third Box Move" in text
+    assert "Fourth Box Gift" in text
+
+
+def test_slots_stay_with_their_own_level(tmp_path, sheets):
+    fields = {
+        "spellHeader2": "=== 1st LEVEL ===",
+        "spellSlotHeader2": "4 Slots OOOO",
+        "spellName0": "Ward",
+        "spellHeader1": "=== 2nd LEVEL ===",
+        "spellSlotHeader1": "2 Slots OO",
+        "spellName1": "Mist",
+    }
+    text = _text(_cheat(tmp_path, sheets(fields)))
+    assert "1st level 4 Slots OOOO" in text
+    assert "2nd level 2 Slots OO" in text
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"spellHeader0": "=== Spells ===", "spellName0": "Ward"},
+        {"spellHeader0": "=== CANTRIPS ===", "spellHeader0 ": "=== 1st LEVEL ==="},
+        {"spellHeader0": "=== " + "long " * 3000 + "===", "spellName0": "Ward"},
+    ],
+)
+def test_odd_spell_headings_still_build(tmp_path, sheets, fields):
+    assert _cheat(tmp_path, sheets(fields)).is_file()

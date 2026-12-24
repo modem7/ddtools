@@ -35,6 +35,16 @@ class Sheet:
     fields: dict[str, str] = field(repr=False)
 
 
+def one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def short(text: str, limit: int) -> str:
+    """``text`` on one line, cut to ``limit`` characters with "…" to show it was."""
+    text = one_line(text)
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
 def _widget_values(reader: PdfReader) -> dict[str, str]:
     values: dict[str, str] = {}
     for page in reader.pages:
