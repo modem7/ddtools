@@ -57,13 +57,15 @@ jobs:
         run: uv run --script web/tests/test_browser.py --site "$RUNNER_TEMP/site"
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         with:
           path: ${{ runner.temp }}/site
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.repository == 'modem7/ddtools' && github.event_name != 'pull_request'
+    if: >-
+      github.repository == 'modem7/ddtools' && github.event_name != 'pull_request'
+      && github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

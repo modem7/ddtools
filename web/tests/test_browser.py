@@ -202,6 +202,19 @@ class Page(unittest.TestCase):
         self.assertEqual(len(self.problems), 1, self.problems)  # the logged error
         self.problems.clear()
 
+    def test_removing_a_sheet_as_its_build_starts_clears_the_status(self):
+        self.add(self.ash)
+        expect(self.page.locator("#sheets li")).to_have_count(1, timeout=READY_MS)
+        # Both clicks in one task, so Remove lands before the build begins.
+        self.page.evaluate(
+            """() => {
+                document.querySelector("#downloads button").click();
+                document.querySelector("#sheets button").click();
+            }"""
+        )
+        expect(self.page.locator("#sheets li")).to_have_count(0)
+        expect(self.page.locator("#download-status")).to_have_text("")
+
     def test_dropped_files_are_added_and_boxes_are_limited(self):
         data = list(Path(self.ash).read_bytes())
         transfer = self.page.evaluate_handle(

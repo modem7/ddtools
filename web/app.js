@@ -180,7 +180,7 @@ async function download(item) {
   await new Promise((resolve) => setTimeout(resolve, 50));
   try {
     const index = sheets.indexOf(item);
-    if (index < 0) return;
+    if (index < 0) return tell(""); // removed while the message was showing
     const options = {};
     for (const id of ["campaign_line", "not_allowed", "battlefield"]) options[id] = $(`#${id}`).value;
     const result = python.build(sheets, index, JSON.stringify(options));
