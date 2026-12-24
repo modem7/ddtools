@@ -30,6 +30,23 @@ and the DM brief (bottom row) are from a made-up sample character.
   <img src="docs/images/dm-brief.png" alt="Starter DM brief" width="45%">
 </p>
 
+## In your browser
+
+**<https://ddsheets.modem7.com>** makes party workbooks without installing anything.
+5E compatible.
+
+1. On D&D Beyond, open each character and choose **Export to PDF**.
+2. Add the PDFs to the page: your own, or the whole party's.
+3. Optionally, say what the campaign is, what is not allowed and where you usually fight.
+4. Download one party workbook per character, with the name, player name and class filled
+   in and the other sheets listed as teammates.
+
+Your sheets stay on your device: nothing you add is uploaded or sent anywhere. A workbook
+takes only names, player name, species, class and level from a sheet, not backstory or
+notes.
+
+Unofficial. Not approved or endorsed by Wizards of the Coast.
+
 ## Build and check
 
 <p align="center">
@@ -250,6 +267,21 @@ mypy
   call D&D Beyond.
 - `ddtools.pdfstyle` values set the look of every document; changing one changes every
   campaign's PDFs, and their golden tests will say so.
+- The web page is `web/`: plain HTML, CSS and JavaScript that runs `ddtools` in the
+  browser with Pyodide. To build it and test it in a real browser (needs
+  [uv](https://docs.astral.sh/uv/)), use a folder that does not exist yet:
+
+  ```bash
+  python3 web/assemble.py --out /tmp/site
+  # once: the Chromium for the Playwright version test_browser.py pins
+  uvx "playwright@$(sed -n 's/.*playwright==\([0-9.]*\).*/\1/p' web/tests/test_browser.py)" install chromium
+  uv run --script web/tests/test_browser.py --site /tmp/site
+  ```
+
+  The Pages workflow does this on every pull request and publishes the page from `master`.
+- The page's downloads are pinned with their hashes in `web/assets.json`. After changing a
+  version there (Renovate's pull requests do), run `python3 web/assemble.py --refresh` and
+  commit the result, or the build fails.
 - To release: bump `__version__` in `src/ddtools/__init__.py`, add a `CHANGELOG.md`
   section and merge. Then either press **Run workflow** under Actions → Release, or push
   the tag `vX.Y.Z`. The release workflow tags master if needed, checks the tag matches

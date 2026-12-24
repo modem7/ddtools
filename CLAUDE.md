@@ -18,6 +18,9 @@
 - **`ddtools init` never touches an edited file** (it compares with what it wrote, from
   `.ddtools-init.yaml`), and the template repo follows its output: its daily "Sync from
   ddtools" workflow opens a PR when init changes. The CI check for this is informational.
+- **The web page (`web/`)** sends nothing anywhere and asks no other host for anything.
+  It has no money, ads or analytics, no "D&D" in its name and no Wizards logos, and keeps
+  the "unofficial" footer. Run its browser test after changing it (README, Development).
 - **Releases:** bump `__version__`, add a `CHANGELOG.md` section, merge, then run the
   Release workflow (Actions → Release → Run workflow) or push the tag `vX.Y.Z`.
 - Never push to `master`: branch and open a PR.
