@@ -105,12 +105,6 @@ class _Workbook:
         return escape(text) if self.attach else text
 
     @property
-    def maxlen(self) -> int:
-        """The most characters a text box takes. 100 is reportlab's default, which the
-        command-line workbook keeps; 0 is no limit."""
-        return 0 if self.attach else 100
-
-    @property
     def alone(self) -> bool:
         """An attach workbook made from one sheet: there is nobody else to ask about."""
         return self.attach and not self.party
@@ -123,7 +117,7 @@ class _Workbook:
     def field(self, label: str, lines: int = 3) -> Field:
         value = self.prefill.get(label, "") if self.section == 1 else ""
         key = field_key(self.section, label)
-        return Field(label, lines, key=key, value=value, maxlen=self.maxlen)
+        return Field(label, lines, key=key, value=value)
 
     def ticks(self, options: Sequence[str], cols: int = 3, **kw: float) -> Ticks:
         return Ticks(options, cols, key=field_key(self.section, options[0]), **kw)
@@ -643,7 +637,7 @@ def _teammate_fields(wb: _Workbook) -> list[Field]:
             n += 1
             key, text = f"{base}-{n}", f"{label} ({n})"
         used.add(key)
-        out.append(Field(text, 2, key=key, maxlen=wb.maxlen))
+        out.append(Field(text, 2, key=key))
     return out
 
 

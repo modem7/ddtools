@@ -214,11 +214,11 @@ class Field(Flowable):
 
     def __init__(
         self, label: str | None = None, lines: int = 3, width: float = 170 * mm,
-        key: str | None = None, value: str = "", maxlen: int = 100,
+        key: str | None = None, value: str = "",
     ) -> None:  # fmt: skip
         super().__init__()
         self.label, self.lines, self.w, self.key = label, lines, width, key
-        self.value, self.maxlen = value, maxlen  # maxlen 0: no limit
+        self.value = value
         self.lh = 6.2 * mm
         self.h = self.lines * self.lh + (4.2 * mm if label else 0) + 2 * mm
 
@@ -249,7 +249,8 @@ class Field(Flowable):
             borderWidth=0, fillColor=None, textColor=INK, fontName="Helvetica",
             fontSize=9 if self.lines > 1 else 10,
             fieldFlags="multiline" if self.lines > 1 else "", forceBorder=False, relative=True,
-            value=self.value, maxlen=self.maxlen,
+            value=self.value,
+            maxlen=0,  # reportlab stops a box at 100 characters by default
         )  # fmt: skip
 
 
