@@ -4,6 +4,8 @@
 
 - **Added:** the web page makes a cheat sheet for each character from their exported
   sheet, and downloads every workbook and cheat sheet as one zip.
+- **Fixed:** the workbook no longer leaves a tick-box heading at the bottom of a page with its boxes
+  on the next one.
 
 ## 0.4.0
 

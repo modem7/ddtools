@@ -98,3 +98,21 @@ def test_no_text_box_has_a_length_limit(mossy):
     boxes = [w for w in widgets if w.get("/FT") == "/Tx"]
     assert boxes
     assert [w["/T"] for w in boxes if "/MaxLen" in w] == []
+
+
+@pytest.mark.parametrize("attach", [False, True])
+def test_each_tick_box_heading_is_on_the_same_page_as_its_boxes(mossy, attach):
+    out = mossy / "workbook.pdf"
+    W.write_workbook(load_character(mossy), out, attach=attach)
+    pages = pypdf.PdfReader(out).pages
+    for heading, first in [
+        ("In combat, I mostly want to", "v1.s4.deal-big-damage.0"),
+        ("I find these hard", "v1.s4.knowing-what-to-say-in-party-chat.0"),
+    ]:
+        said = [n for n, page in enumerate(pages) if heading in page.extract_text()]
+        ticked = [
+            n
+            for n, page in enumerate(pages)
+            if first in [a.get_object().get("/T") for a in page.get("/Annots", [])]
+        ]
+        assert said == ticked, heading
