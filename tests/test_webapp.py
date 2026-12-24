@@ -234,3 +234,72 @@ def test_summary_returns_header_fields(tmp_path):
         "classes": "Fighter 3",
         "level": 3,
     }
+
+
+LONG = {
+    "CharacterName": "Aldo " * 300,
+    "RACE": "Elf" * 2000,
+    "CLASS  LEVEL": "Fighter 1 / " * 300,
+    "PLAYER NAME": "Sam " * 400,
+}
+LONG_OPTIONS = {
+    "campaign_line": "salt " * 500,
+    "not_allowed": "marsh " * 420,
+    "battlefield": "reed" * 700,
+}
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_very_long_values_build_and_are_shortened(tmp_path, sheets, index):
+    party = sheets(LONG, BRAM)
+    out = _build(tmp_path, party, index, **LONG_OPTIONS)
+    text = _text(out)
+    assert "…" in text
+    assert text.count("marsh") <= 100
+    labels = [label for _, label in _party_fields(out)]
+    assert all(len(label) <= 64 for label in labels)
+    if index == 0:
+        assert _by_label(out)[NAME] == ("Aldo " * 300).strip(), "the box keeps the whole name"
+
+
+def test_very_long_values_on_one_sheet_build(tmp_path, sheets):
+    assert _build(tmp_path, sheets(LONG), **LONG_OPTIONS).is_file()
+
+
+# What may still say "teammate" with one sheet: a warning, and a worked example.
+EXPECTED_TEAMMATE = ("never a teammate’s", "a teammate finding out a big secret")
+
+
+def test_one_sheet_document_assumes_no_teammates(tmp_path, sheets):
+    text = _text(_build(tmp_path, sheets({})))
+    for phrase in EXPECTED_TEAMMATE:
+        text = text.replace(phrase, "")
+    for absent in (
+        "teammate",
+        "table in section 9",
+        "party overview",
+        "between us",
+        "we cover each other",
+    ):
+        assert absent not in text.lower(), absent
+    assert "I only added my own sheet" in text
+    assert "How I get on with others" in text
+
+
+def test_several_sheets_keep_the_teammate_prompts(tmp_path, sheets):
+    text = _text(_build(tmp_path, sheets({}, BRAM)))
+    for phrase in (
+        "your relationships with each teammate",
+        "My party is in the table in section 9",
+        "My relationship with each teammate",
+        "A party overview",
+        "A teammate scene",
+    ):
+        assert phrase in text, phrase
+
+
+def test_the_prompt_stays_with_its_heading_when_options_are_long(tmp_path, sheets):
+    out = _build(tmp_path, sheets({}), **LONG_OPTIONS)
+    pages = [" ".join(p.extract_text().split()) for p in pypdf.PdfReader(out).pages]
+    page = next(p for p in pages if "Then: Paste the Prompt" in p)
+    assert "Ask me about anything missing" in page

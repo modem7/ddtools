@@ -287,14 +287,15 @@ def _cover(wb: _Workbook) -> list[Flowable]:
     )
 
     guide = "A guide with" if wb.attach else f"The same kind of guide {wb.first}’s player has:"
+    others = "" if wb.alone else " your relationships with each teammate,"
     out.append(Spacer(1, 6))
     out.append(
         box(
             [
                 P(
                     f"<b>What you get back.</b> {guide} a quick-start summary, a <b>combat cheat sheet</b> for "
-                    "your current level, a levelling plan, <b>how to play your character</b> (especially in party scenes), your relationships "
-                    "with each teammate, and a <b>DM notes</b> section with story hooks. You can also ask for a short <b>party handout</b> "
+                    "your current level, a levelling plan, <b>how to play your character</b> (especially in party scenes),"
+                    f"{others} and a <b>DM notes</b> section with story hooks. You can also ask for a short <b>party handout</b> "
                     "(no spoilers) and a separate <b>DM brief</b>.",
                     small,
                 )
@@ -756,7 +757,9 @@ def _prompt(wb: _Workbook) -> list[str]:
     """The main prompt to paste into Claude."""
     attached = "I've attached my filled-in character workbook"
     attached += " and my own exported character sheet." if wb.attach else "."
-    if wb.attach:
+    if wb.alone:
+        sheets = ["I only added my own sheet: ask me about the rest of my party."]
+    elif wb.attach:
         sheets = [
             "My party is in the table in section 9 of the workbook. You have my own",
             "character sheet only, not my teammates'.",
@@ -778,6 +781,16 @@ def _prompt(wb: _Workbook) -> list[str]:
     if battlefield := wb.options.get("battlefield"):
         text = f"reaction), including where I'm fighting on {battlefield}"
         fighting = _wrapped(text, "    ", "    ") if wb.attach else [f"    {text}"]
+    if wb.alone:
+        together = [
+            " 5. How I get on with others, with ideas for scenes",
+            " 6. Tactics: how to get the most from my abilities in a group",
+        ]
+    else:
+        together = [
+            " 5. My relationship with each teammate, with ideas for scenes",
+            " 6. Party tactics: combos and how we cover each other",
+        ]
     allowed = " - Only use content the campaign allows"
     allowed += f" ({wb.options['not_allowed']})." if wb.options.get("not_allowed") else "."
     return [
@@ -796,8 +809,7 @@ def _prompt(wb: _Workbook) -> list[str]:
         " 3. A levelling plan for the next few levels, with reasons",
         " 4. How to play my character: personality, voice, example lines,",
         "    and go-to moves for when I'm stuck in a scene",
-        " 5. My relationship with each teammate, with ideas for scenes",
-        " 6. Party tactics: combos and how we cover each other",
+        *together,
         " 7. DM notes: key NPCs, story hooks, my secrets, open questions",
         "",
         "How to build it:",
@@ -861,8 +873,8 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
             [44, 126],
         )
     )
-    out.append(P("Then: Paste the Prompt", h2))
-    out.append(
+    paste: list[Flowable] = [P("Then: Paste the Prompt", h2)]
+    paste.append(
         P(
             "Start a new chat in Claude (or a new Claude Code session), attach this filled-in PDF (or paste your answers)"
             + (" and your own exported sheet, then" if wb.attach else ", and")
@@ -870,8 +882,10 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
             body,
         )
     )
-    out.append(Spacer(1, 3))
-    out.append(code(_prompt(wb)))
+    paste.append(Spacer(1, 3))
+    paste.append(code(_prompt(wb)))
+    # An uploader's long options can push the block over the page: take its heading with it.
+    out.extend([KeepTogether(paste)] if wb.attach else paste)
     out.append(Spacer(1, 6))
     out.append(
         KeepTogether(
@@ -895,7 +909,9 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
                         "all in the same style:",
                         "",
                         " 1. PERSONAL GUIDE: everything, for me. Summary, combat cheat sheet,",
-                        "    levelling plan, how to play my character, teammates, tactics,",
+                        "    levelling plan, how to play my character, relationships, tactics,"
+                        if wb.alone
+                        else "    levelling plan, how to play my character, teammates, tactics,",
                         "    DM notes and open questions.",
                         "",
                         " 2. PARTY HANDOUT (2-3 pages): safe to share with the group. Who my",
@@ -926,12 +942,18 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
         table(
             [
                 ["Ask for", "Prompt"],
-                [
-                    "<b>A party overview</b>",
-                    "“Using the party table in my workbook, give me a party overview: who does what, gaps we have, and combos between us.”"
-                    if wb.attach
-                    else f"“Read all {links} D&amp;D Beyond links and give me a party overview: who does what, gaps we have, and combos between us.”",
-                ],
+                *(
+                    []
+                    if wb.alone
+                    else [
+                        [
+                            "<b>A party overview</b>",
+                            "“Using the party table in my workbook, give me a party overview: who does what, gaps we have, and combos between us.”"
+                            if wb.attach
+                            else f"“Read all {links} D&amp;D Beyond links and give me a party overview: who does what, gaps we have, and combos between us.”",
+                        ]
+                    ]
+                ),
                 [
                     "<b>A party handout</b>",
                     "“Make a 2-page handout I can share with my party. Nothing from my secrets or DM notes.”",
@@ -953,8 +975,9 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
                     "“Here’s what happened last session: […]. Update my guide and suggest new hooks.”",
                 ],
                 [
-                    "<b>A teammate scene</b>",
-                    "“Give me an in-character conversation starter between my character and [teammate].”",
+                    "<b>A scene</b>" if wb.alone else "<b>A teammate scene</b>",
+                    "“Give me an in-character conversation starter between my character and "
+                    + ("[name].”" if wb.alone else "[teammate].”"),
                 ],
             ],
             [36, 134],

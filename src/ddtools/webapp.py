@@ -23,6 +23,14 @@ from ddtools.workbook_fields import field_key
 PLAIN = str.maketrans("‘’“”–—", "''\"\"--")
 
 
+# The most characters of each value that goes onto the page. A table row and the prompt
+# block cannot split across pages, so a very long value would stop the build. The prefilled
+# boxes keep the whole value.
+NAME_LIMIT = SPECIES_LIMIT = 60
+CLASSES_LIMIT = 100
+OPTION_LIMITS = {"campaign_line": 200, "not_allowed": 600, "battlefield": 200}
+
+
 def summary(data: bytes, filename: str) -> dict:
     """What the page lists for an uploaded sheet. Raises ``NotASheet``."""
     sheet = read_sheet(BytesIO(data), filename)
@@ -38,9 +46,20 @@ def _line(text: str) -> str:
     return " ".join(text.split())
 
 
-def _known(sheet: Sheet) -> str:
+def _short(text: str, limit: int) -> str:
+    """``text`` on one line, cut to ``limit`` characters with "…" to show it was."""
+    text = _line(text)
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _known(species: str, classes: str) -> str:
     """ "Species, classes", without what the sheet leaves blank."""
-    return ", ".join(part for part in (_line(sheet.species), _line(sheet.classes)) if part)
+    return ", ".join(part for part in (species, classes) if part)
+
+
+def _shown(sheet: Sheet) -> str:
+    """What the page says about a character."""
+    return _known(_short(sheet.species, SPECIES_LIMIT), _short(sheet.classes, CLASSES_LIMIT))
 
 
 def _drawable(text: str) -> str:
@@ -95,16 +114,18 @@ def workbook_pdf(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     chosen = {
-        key: _line(options[key])
-        for key in ("campaign_line", "not_allowed", "battlefield")
+        key: _short(options[key], limit)
+        for key, limit in OPTION_LIMITS.items()
         if _line(options.get(key, ""))
     }
     party = [
-        {"name": _line(s.name), "summary": _known(s)} for i, s in enumerate(sheets) if i != index
+        {"name": _short(s.name, NAME_LIMIT), "summary": _shown(s)}
+        for i, s in enumerate(sheets)
+        if i != index
     ]
     ch = Character(
         dir=out_dir,
-        name=_line(own.name),
+        name=_short(own.name, NAME_LIMIT),
         status="active",
         level=own.level,
         updated=today,
@@ -112,12 +133,12 @@ def workbook_pdf(
         class_summary=own.classes,
         campaign={"party": party, "workbook": chosen},
         documents=[],
-        party_summary=_known(own),
+        party_summary=_shown(own),
     )
     prefill = {
-        workbook.NAME_LABEL: ch.name,
+        workbook.NAME_LABEL: _line(own.name),
         workbook.PLAYER_LABEL: _line(own.player),
-        workbook.CLASS_LABEL: ch.party_summary,
+        workbook.CLASS_LABEL: _known(_line(own.species), _line(own.classes)),
     }
     drawn = {label: _drawable(value) for label, value in prefill.items()}
     out = out_dir / _file_name(sheets, index)
