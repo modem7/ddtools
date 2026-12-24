@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **Added:** the web page makes a cheat sheet for each character from their exported
   sheet, and downloads every workbook and cheat sheet as one zip.
