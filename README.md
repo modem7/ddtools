@@ -46,7 +46,8 @@ installing anything. 5E compatible.
 
 1. On D&D Beyond, open each character and choose **Export to PDF**.
 2. Add the PDFs to the page: your own, or the whole party's.
-3. Optionally, say what the campaign is, what is not allowed and where you usually fight.
+3. Optionally, say what the campaign is, what is not allowed and where you usually fight
+   (used in the workbooks only).
 4. Download one party workbook per character, with the name, player name and class filled
    in and the other sheets listed as teammates.
 5. Download a cheat sheet per character, or everything as one zip.
@@ -54,10 +55,10 @@ installing anything. 5E compatible.
 | Document | What it takes from the sheets |
 |---|---|
 | Party workbook | Names, player name, species, class and level |
-| Cheat sheet | One character's numbers, attacks, spells, items, and the names (not the wording) of actions and features |
+| Cheat sheet | One character's header (name, species, class, background), numbers, defences, attacks, spells, items, coins, and the names (not the wording) of actions and features |
 
 Your sheets stay on your device: nothing you add is uploaded or sent anywhere. Backstory,
-traits, allies and notes are never copied.
+personality traits, allies and notes are never copied.
 
 Unofficial. Not approved or endorsed by Wizards of the Coast.
 

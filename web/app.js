@@ -2,7 +2,7 @@
 
 const THEME_KEY = "ddsheets:theme";
 
-// The page's side of ddtools.webapp. A sheet is read again for each workbook, so no
+// The page's side of ddtools.webapp. A sheet is read again for each download, so no
 // Python object has to live between calls.
 const BRIDGE = `
 import json

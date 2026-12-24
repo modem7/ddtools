@@ -1,8 +1,8 @@
 """What the web page calls: D&D Beyond export PDFs in, documents out.
 
 It runs in the player's browser. A workbook takes only the header of each sheet (name,
-player, species, class and level). A cheat sheet takes its own character's game numbers
-and names, and nothing else's. So no player's private text can reach another's.
+player, species, class and level). A cheat sheet takes its own character's header, game
+numbers, defences and names, and nothing else's. So no player's private text can reach another's.
 """
 
 from __future__ import annotations
