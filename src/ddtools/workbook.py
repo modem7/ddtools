@@ -36,7 +36,9 @@ from ddtools.config import (
 )
 from ddtools.pdfstyle import (
     ACCENT,
+    EMBER,
     MUTED,
+    NOTE_BG,
     WARN_BG,
     CondPageBreak,
     Field,
@@ -136,8 +138,16 @@ class _Section(NamedTuple):
     why_alone: str | None = None  # replaces ``why`` when the attach variant has one sheet
 
 
+def _callout(paras: list[Flowable], bg: colors.Color = NOTE_BG) -> Table:
+    """A box with a gap above it. A ``Field`` ends exactly at its answer box, so a callout
+    straight after one would paint over the box's border."""
+    out = box(paras, bg=bg, edge=EX_EDGE if bg == EX_BG else EMBER)
+    out.spaceBefore = 2 * mm
+    return out
+
+
 def example(t: str) -> Table:
-    return box([P("<b>Example (Mossy):</b> " + t, small)], bg=EX_BG, edge=EX_EDGE)
+    return _callout([P("<b>Example (Mossy):</b> " + t, small)], bg=EX_BG)
 
 
 def _heading(s: _Section) -> list[Flowable]:
@@ -353,7 +363,7 @@ def _pitch(wb: _Workbook) -> list[Flowable]:
     )
     out.append(wb.field("Your pitch", 2))
     out.append(
-        box(
+        _callout(
             [
                 P(
                     "<b>Meet Mossy Thistlewick</b>, our made-up example character for this workbook (she’s not in the party). "
@@ -363,7 +373,6 @@ def _pitch(wb: _Workbook) -> list[Flowable]:
             ]
         )
     )
-    out.append(Spacer(1, 3))
     out.append(
         example(
             "“<i>Mary Poppins meets Gordon Ramsay</i>”: a cheerful, bossy nanny type who judges everyone’s cooking."
@@ -658,7 +667,6 @@ def _party(wb: _Workbook) -> list[Flowable]:
             )
         )
     out.extend(_teammate_fields(wb))
-    out.append(Spacer(1, 3))
     out.append(
         example(
             "Mossy treats her party’s barbarian like a child who needs feeding: she packs them labelled lunches, "

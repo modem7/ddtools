@@ -3,6 +3,7 @@
 import pypdf
 import pytest
 import yaml
+from reportlab.lib.units import mm
 
 from ddtools import workbook as W
 from ddtools.cli import main
@@ -98,6 +99,51 @@ def test_no_text_box_has_a_length_limit(mossy):
     boxes = [w for w in widgets if w.get("/FT") == "/Tx"]
     assert boxes
     assert [w["/T"] for w in boxes if "/MaxLen" in w] == []
+
+
+def _fills(page):
+    """(left, bottom, right, top) of every block of colour painted on the page."""
+    fills, path = [], []
+
+    def visit(op, args, cm, tm):
+        if op == b"re":
+            x, y, w, h = (float(a) for a in args)
+            left, bottom = x * cm[0] + cm[4], y * cm[3] + cm[5]
+            xs, ys = (left, left + w * cm[0]), (bottom, bottom + h * cm[3])
+            path.append((min(xs), min(ys), max(xs), max(ys)))
+        elif op == b"f*":  # a table background; an answer box is filled and stroked ("B*")
+            fills.extend(path)
+            path.clear()
+        elif op in (b"n", b"S", b"B", b"B*", b"f"):
+            path.clear()
+
+    page.extract_text(visitor_operand_before=visit)
+    return fills
+
+
+def _crowded(pdf, gap=1 * mm):
+    """(page, box, colour block) wherever a callout touches or covers an answer box."""
+    out = []
+    for number, page in enumerate(pypdf.PdfReader(pdf).pages, 1):
+        fills = _fills(page)
+        for widget in (a.get_object() for a in page.get("/Annots", [])):
+            if widget.get("/FT") != "/Tx":
+                continue
+            left, bottom, right, top = (float(v) for v in widget["/Rect"])
+            out += [
+                (number, widget["/T"], fill)
+                for fill in fills
+                if fill[0] < right and fill[2] > left
+                and fill[1] < top + gap and fill[3] > bottom - gap
+            ]  # fmt: skip
+    return out
+
+
+@pytest.mark.parametrize("attach", [False, True])
+def test_no_callout_touches_an_answer_box(mossy, attach):
+    out = mossy / "workbook.pdf"
+    W.write_workbook(load_character(mossy), out, attach=attach)
+    assert [(page, box) for page, box, _ in _crowded(out)] == []
 
 
 @pytest.mark.parametrize("attach", [False, True])
