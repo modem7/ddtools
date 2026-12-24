@@ -6,6 +6,8 @@
   sheet, and downloads every workbook and cheat sheet as one zip.
 - **Fixed:** the workbook's example callouts no longer cover the bottom edge of the answer box
   above them.
+- **Fixed:** the workbook no longer leaves a tick-box heading at the bottom of a page with its boxes
+  on the next one.
 
 ## 0.4.0
 
