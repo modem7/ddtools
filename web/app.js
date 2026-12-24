@@ -22,10 +22,17 @@ def add(data, name):
         return json.dumps({"error": str(error)})
 
 
-def build(files, index, options):
+def build(files, kind, index, options):
     sheets = [read_sheet(BytesIO(f.data.to_bytes()), f.name) for f in files]
+    options = json.loads(options)
     with tempfile.TemporaryDirectory() as folder:
-        out = webapp.workbook_pdf(sheets, index, json.loads(options), date.today(), Path(folder))
+        folder = Path(folder)
+        if kind == "workbook":
+            out = webapp.workbook_pdf(sheets, index, options, date.today(), folder)
+        elif kind == "cheat sheet":
+            out = webapp.cheat_sheet_pdf(sheets, index, folder)
+        else:
+            out = webapp.party_zip(sheets, options, date.today(), folder)
         return out.name, out.read_bytes()
 `;
 
@@ -110,16 +117,27 @@ function render() {
     row.append(text, remove);
     rows.push(row);
 
-    const button = element("button", `Download workbook for ${label(item)}`);
-    button.type = "button";
-    button.className = "primary";
-    button.disabled = busy;
-    button.addEventListener("click", () => download(item));
-    downloads.push(button);
+    const group = element("div");
+    group.className = "buttons";
+    for (const kind of ["workbook", "cheat sheet"]) {
+      const button = downloadButton(`Download ${kind} for ${label(item)}`, kind, item);
+      if (kind === "workbook") button.className = "primary";
+      group.append(button);
+    }
+    downloads.push(group);
   }
+  if (sheets.length) downloads.push(downloadButton("Download all (zip)", "all"));
   $("#sheets").replaceChildren(...rows);
   $("#downloads").replaceChildren(...downloads);
   $("#no-downloads").hidden = sheets.length > 0;
+}
+
+function downloadButton(text, kind, item) {
+  const button = element("button", text);
+  button.type = "button";
+  button.disabled = busy;
+  button.addEventListener("click", () => download(kind, item));
+  return button;
 }
 
 function removeSheet(item) {
@@ -154,10 +172,11 @@ async function addFiles(files) {
   say(added === 1 ? "1 sheet added." : `${added} sheets added.`);
 }
 
-// ---------- the workbook ----------
+// ---------- the documents ----------
 
 function save(name, bytes) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const type = name.endsWith(".zip") ? "application/zip" : "application/pdf";
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
   const link = element("a");
   link.href = url;
   link.download = name;
@@ -167,23 +186,25 @@ function save(name, bytes) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-async function download(item) {
+async function download(kind, item) {
   if (busy) return;
   busy = true;
   const buttons = () => document.querySelectorAll("#downloads button");
   for (const button of buttons()) button.disabled = true;
   const tell = (text) => say(text, "#download-status");
-  const who = label(item);
+  const what = item ? `The ${kind} for ${label(item)}` : "The zip";
+  const building = item ? `the ${kind} for ${label(item)}` : "everything";
   $("#download-errors").replaceChildren();
-  tell(`Building the workbook for ${who}…`);
+  tell(`Building ${building}…`);
   // Building holds up the page, so let the message show first.
   await new Promise((resolve) => setTimeout(resolve, 50));
   try {
-    const index = sheets.indexOf(item);
-    if (index < 0) return tell(""); // removed while the message was showing
+    const index = item ? sheets.indexOf(item) : 0;
+    // Removed while the message was showing.
+    if (index < 0 || !sheets.length) return tell("");
     const options = {};
     for (const id of ["campaign_line", "not_allowed", "battlefield"]) options[id] = $(`#${id}`).value;
-    const result = python.build(sheets, index, JSON.stringify(options));
+    const result = python.build(sheets, kind, index, JSON.stringify(options));
     const [name, bytes] = result.toJs();
     result.destroy();
     save(name, bytes);
@@ -191,7 +212,7 @@ async function download(item) {
   } catch (error) {
     console.error(error);
     tell("");
-    showError(`The workbook for ${who} could not be built.`, "#download-errors");
+    showError(`${what} could not be built.`, "#download-errors");
   } finally {
     busy = false;
     for (const button of buttons()) button.disabled = false;

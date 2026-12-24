@@ -1,13 +1,15 @@
 """What the web page calls: D&D Beyond export PDFs in, documents out.
 
-It runs in the player's browser. Only the header of each sheet (name, player, species,
-class and level) goes into a document, so no player's private text can reach another's.
+It runs in the player's browser. A workbook takes only the header of each sheet (name,
+player, species, class and level). A cheat sheet takes its own character's game numbers
+and names, and nothing else's. So no player's private text can reach another's.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
+import zipfile
 from datetime import date
 from io import BytesIO
 from pathlib import Path
@@ -15,9 +17,11 @@ from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, TextStringObject
 
-from ddtools import workbook
+from ddtools import cheatsheet, workbook
 from ddtools.config import Character
 from ddtools.sheetpdf import Sheet, read_sheet
+from ddtools.sheetpdf import one_line as _line
+from ddtools.sheetpdf import short as _short
 from ddtools.workbook_fields import field_key
 
 PLAIN = str.maketrans("‘’“”–—", "''\"\"--")
@@ -40,16 +44,6 @@ def summary(data: bytes, filename: str) -> dict:
         "classes": sheet.classes,
         "level": sheet.level,
     }
-
-
-def _line(text: str) -> str:
-    return " ".join(text.split())
-
-
-def _short(text: str, limit: int) -> str:
-    """``text`` on one line, cut to ``limit`` characters with "…" to show it was."""
-    text = _line(text)
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
 def _known(species: str, classes: str) -> str:
@@ -88,8 +82,8 @@ def _put_back(pdf: Path, values: dict[str, str]) -> None:
     writer.write(pdf)
 
 
-def _file_name(sheets: list[Sheet], index: int) -> str:
-    """``<name>_Workbook.pdf``, numbered where an earlier sheet already has that name."""
+def _file_name(sheets: list[Sheet], index: int, document: str = "Workbook") -> str:
+    """``<name>_<document>.pdf``, numbered where an earlier sheet already has that name."""
     used: set[str] = set()
     stem = ""
     for sheet in sheets[: index + 1]:
@@ -99,7 +93,7 @@ def _file_name(sheets: list[Sheet], index: int) -> str:
             n += 1
             stem = f"{slug}_{n}"
         used.add(stem.casefold())
-    return f"{stem}_Workbook.pdf"
+    return f"{stem}_{document}.pdf"
 
 
 def workbook_pdf(
@@ -146,4 +140,28 @@ def workbook_pdf(
     changed = {field_key(1, label): v for label, v in prefill.items() if drawn[label] != v}
     if changed:
         _put_back(out, changed)
+    return out
+
+
+def cheat_sheet_pdf(sheets: list[Sheet], index: int, out_dir: Path) -> Path:
+    """The cheat sheet for ``sheets[index]``, from that sheet alone."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / _file_name(sheets, index, "Cheat_Sheet")
+    cheatsheet.write_cheat_sheet(sheets[index], out)
+    return out
+
+
+def party_zip(sheets: list[Sheet], options: dict[str, str], today: date, out_dir: Path) -> Path:
+    """Every character's workbook and cheat sheet, in one zip."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / "ddsheets.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        for index in range(len(sheets)):
+            for pdf in (
+                workbook_pdf(sheets, index, options, today, out_dir),
+                cheat_sheet_pdf(sheets, index, out_dir),
+            ):
+                archive.write(pdf, pdf.name)
     return out

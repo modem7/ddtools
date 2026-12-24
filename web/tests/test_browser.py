@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -24,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 from pypdf import PdfReader  # noqa: E402
 
-from sheet_fixture import make_sheet  # noqa: E402
+from sheet_fixture import STATS, make_sheet  # noqa: E402
 
 READY_MS = 180_000
 # Shown as typed, on the page and in the PDF: never read as markup.
@@ -108,13 +109,30 @@ class Page(unittest.TestCase):
     def add(self, *files):
         self.page.set_input_files("#files", [str(f) for f in files])
 
-    def download(self, name):
+    def saved(self, button):
         with self.page.expect_download(timeout=READY_MS) as info:
-            self.page.get_by_role("button", name=f"Download workbook for {name}").click()
+            self.page.get_by_role("button", name=button, exact=True).click()
         path = self.tmp / info.value.suggested_filename
         info.value.save_as(path)
+        return path
+
+    def download(self, name, kind="workbook"):
+        path = self.saved(f"Download {kind} for {name}")
         self.assertEqual(path.read_bytes()[:5], b"%PDF-")
         return path
+
+    def test_a_cheat_sheet_and_everything_at_once(self):
+        stats = str(make_sheet(self.tmp / "stats.pdf", **STATS))
+        self.add(stats, self.bram)
+        expect(self.page.locator("#sheets li")).to_have_count(2, timeout=READY_MS)
+        out = self.download("Ash Vale", "cheat sheet")
+        self.assertEqual(out.name, "Ash_Vale_Cheat_Sheet.pdf")
+        self.assertIn("Longsword", _text(out))
+
+        out = self.saved("Download all (zip)")
+        self.assertEqual(out.name, "ddsheets.zip")
+        with zipfile.ZipFile(out) as archive:
+            self.assertEqual(len(archive.namelist()), 4)
 
     def test_two_sheets_and_a_bad_file_give_a_prefilled_workbook(self):
         self.add(self.ash, self.bram, self.bad)
@@ -195,7 +213,7 @@ class Page(unittest.TestCase):
         expect(section.get_by_role("status")).to_have_text("Ash_Vale_Workbook.pdf downloaded.")
 
         self.page.evaluate("() => { python.build = () => { throw new Error('made up'); }; }")
-        section.get_by_role("button").click()
+        section.get_by_role("button", name="Download workbook for Ash Vale").click()
         expect(section.get_by_role("alert")).to_contain_text(
             "The workbook for Ash Vale could not be built."
         )

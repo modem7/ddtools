@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ddsheets: party workbooks from your character sheets</title>
+<title>ddsheets: workbooks and cheat sheets from your character sheets</title>
 <meta name="theme-color" content="#9b0f22">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
@@ -16,7 +16,7 @@
   <button type="button" id="theme">Light theme</button>
 </header>
 <main>
-  <p>A party workbook for each player, filled in from their character sheet. 5E compatible.</p>
+  <p>A party workbook and a cheat sheet for each player, filled in from their character sheet. 5E compatible.</p>
   <p class="note">Your sheets stay on this device: nothing you add is uploaded or sent anywhere.</p>
   <noscript><p class="note">This page needs JavaScript. Please switch it on and reload.</p></noscript>
 
@@ -27,7 +27,7 @@
       <li>Choose <strong>Export to PDF</strong> and save the file.</li>
       <li>Add it below, with the rest of the party's sheets if you have them.</li>
     </ol>
-    <p class="hint">A workbook takes only names, player name, species, class and level from the sheets. Nobody's backstory or notes are copied.</p>
+    <p class="hint">A workbook takes only names, player name, species, class and level from the sheets. A cheat sheet takes one character's numbers, attacks, spells, items and feature names. Nobody's backstory or notes are copied.</p>
   </section>
 
   <section id="drop" aria-labelledby="sheets-heading">
@@ -54,7 +54,7 @@
 
   <section aria-labelledby="download-heading">
     <h2 id="download-heading">Download</h2>
-    <p id="no-downloads" class="hint">Add a sheet to get its workbook.</p>
+    <p id="no-downloads" class="hint">Add a sheet to get its workbook and cheat sheet.</p>
     <div id="downloads" class="buttons"></div>
     <p id="download-status" role="status"></p>
     <div id="download-errors" class="errors" role="alert"></div>

@@ -8,8 +8,8 @@
 
 Build and check D&D character documents from a D&D Beyond sheet.
 
-**[Make party workbooks in your browser](https://ddsheets.modem7.com/)**, with nothing
-to install and nothing uploaded.
+**[Make party workbooks and cheat sheets in your browser](https://ddsheets.modem7.com/)**,
+with nothing to install and nothing uploaded.
 
 ## TL;DR
 
@@ -41,18 +41,23 @@ and the DM brief (bottom row) are from a made-up sample character.
 
 ## In your browser
 
-**<https://ddsheets.modem7.com/>** makes party workbooks without installing anything.
-5E compatible.
+**<https://ddsheets.modem7.com/>** makes party workbooks and cheat sheets without
+installing anything. 5E compatible.
 
 1. On D&D Beyond, open each character and choose **Export to PDF**.
 2. Add the PDFs to the page: your own, or the whole party's.
 3. Optionally, say what the campaign is, what is not allowed and where you usually fight.
 4. Download one party workbook per character, with the name, player name and class filled
    in and the other sheets listed as teammates.
+5. Download a cheat sheet per character, or everything as one zip.
 
-Your sheets stay on your device: nothing you add is uploaded or sent anywhere. A workbook
-takes only names, player name, species, class and level from a sheet, not backstory or
-notes.
+| Document | What it takes from the sheets |
+|---|---|
+| Party workbook | Names, player name, species, class and level |
+| Cheat sheet | One character's numbers, attacks, spells, items, and the names (not the wording) of actions and features |
+
+Your sheets stay on your device: nothing you add is uploaded or sent anywhere. Backstory,
+traits, allies and notes are never copied.
 
 Unofficial. Not approved or endorsed by Wizards of the Coast.
 

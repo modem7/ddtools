@@ -105,3 +105,4 @@ header :focus-visible { outline-color: #fff; }
 }
 #sheets span { display: block; color: var(--muted); }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#downloads { flex-direction: column; align-items: flex-start; }
