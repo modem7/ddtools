@@ -142,9 +142,11 @@ jobs:
             sed -i -E 's/^version: [0-9.]+$/version: X/' "$d/.ddtools-init.yaml"
           done
           # The template repo also carries README screenshots (docs/ and a
-          # "What it makes" section) that init doesn't write.
+          # "What it makes" section) and its own "Sync from ddtools" workflow, none of
+          # which init writes.
           sed -i '/^## What it makes$/,/^## /{/^## What it makes$/d;/^## /!d}' template/README.md
-          diff -r --exclude=.git --exclude=docs "$RUNNER_TEMP/expected" template
+          diff -r --exclude=.git --exclude=docs --exclude=sync-from-ddtools.yml \
+            "$RUNNER_TEMP/expected" template
 
   secret-scan:
     name: Secret scan
