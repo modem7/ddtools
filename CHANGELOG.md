@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Added:** a web page, <https://modem7.github.io/ddtools/>: add D&D Beyond PDF exports and
+- **Added:** a web page, <https://ddsheets.modem7.com/>: add D&D Beyond PDF exports and
   download a prefilled party workbook for each character. It runs in your browser, and
   nothing you add is sent anywhere.
 - **Fixed:** the text boxes in a built PDF no longer stop at 100 characters.
