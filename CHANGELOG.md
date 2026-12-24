@@ -6,6 +6,8 @@
   sheet, and downloads every workbook and cheat sheet as one zip.
 - **Fixed:** the workbook no longer leaves a tick-box heading at the bottom of a page with its boxes
   on the next one.
+- **Fixed:** the workbook no longer shows a "Campaign Facts" heading over an empty table when the
+  campaign has no facts.
 
 ## 0.4.0
 

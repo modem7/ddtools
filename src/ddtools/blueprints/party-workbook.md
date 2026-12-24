@@ -47,7 +47,7 @@ and printable (ruled boxes).
 - [h1] 12. Hooks, Secrets & Limits
 - [h1] 13. Questions for the DM
 - [h2] Campaign Facts (so Claude gets them right)
-  From `campaign.facts`.
+  From `campaign.facts`; left out when there are none.
 - [h1] 14. Hand It to Claude
 - [h2] First: What Claude Needs (one time, 2 minutes)
   Public sheet, web search, file creation, the campaign guide.

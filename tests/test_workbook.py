@@ -116,3 +116,14 @@ def test_each_tick_box_heading_is_on_the_same_page_as_its_boxes(mossy, attach):
             if first in [a.get_object().get("/T") for a in page.get("/Annots", [])]
         ]
         assert said == ticked, heading
+
+
+@pytest.mark.parametrize("attach", [False, True])
+def test_no_campaign_facts_means_no_campaign_facts_heading(mossy, attach):
+    cfg = mossy / "character.yaml"
+    data = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+    data["campaign"]["facts"] = []
+    cfg.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    out = mossy / "workbook.pdf"
+    W.write_workbook(load_character(mossy), out, attach=attach)
+    assert "Campaign Facts" not in _text(out)
