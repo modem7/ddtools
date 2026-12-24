@@ -323,7 +323,8 @@ def test_cheat_sheet_has_the_numbers_and_the_names(tmp_path, sheets):
         "Score 16 14 8",
         "Modifier +3 +2 -1",
         "Save +5 •",
-        "P Athletics +5",
+        "• Athletics +5",
+        "• proficient",
         "Stealth +2",
         "Resistances - Cold",
         "Advantage against being charmed",
@@ -351,8 +352,8 @@ def test_cheat_sheet_lists_spells_by_level(tmp_path, sheets):
     spells = text[text.index("Spells by level") : text.index("Features")]
     assert spells.index("Cantrips") < spells.index("Spark") < spells.index("1st level")
     assert spells.index("1st level") < spells.index("Ward") < spells.index("Quick Mend")
-    assert "yes Spark 1A 60 ft. +4 Instantaneous Wizard" in spells
-    assert "always Ward 1R Self -- 1 minute yes Wizard" in spells
+    assert "yes Spark Action 60 ft. +4 Instantaneous Wizard" in spells
+    assert "always Ward Reaction Self -- 1 minute yes Wizard" in spells
 
 
 def test_cheat_sheet_gives_feature_names_and_pages_only(tmp_path, sheets):
@@ -471,3 +472,29 @@ def test_slots_stay_with_their_own_level(tmp_path, sheets):
 )
 def test_odd_spell_headings_still_build(tmp_path, sheets, fields):
     assert _cheat(tmp_path, sheets(fields)).is_file()
+
+
+def test_casting_times_are_written_out(tmp_path, sheets):
+    fields = {
+        f"spell{column}{n}": value
+        for n, time in enumerate(("1BA", "1m", "10m", "8h"))
+        for column, value in (("Name", f"Spell{n}"), ("CastingTime", time))
+    }
+    text = _text(_cheat(tmp_path, sheets(fields)))
+    assert "Prepared Spell Time" in text
+    for said in ("Spell0 Bonus", "Spell1 1 min", "Spell2 10 min", "Spell3 8 hr"):
+        assert said in text, said
+
+
+def test_skill_marks_share_one_key(tmp_path, sheets):
+    fields = {"Arcana": "+5", "ArcanaProf": "E", "History": "+1", "HistoryProf": "H"}
+    text = _text(_cheat(tmp_path, sheets(fields)))
+    for said in ("•• Arcana +5", "½ History +1", "•• expertise", "½ half"):
+        assert said in text, said
+    assert "• proficient" not in text.replace("••", "")
+
+
+def test_a_species_heading_keeps_its_capitals(tmp_path, sheets):
+    fields = {"FeaturesTraits1": "=== MARK OF HEALING HALFLING SPECIES TRAITS ===\n* Lucky • BR 28"}
+    text = _text(_cheat(tmp_path, sheets(fields)))
+    assert "Mark of Healing Halfling species traits: Lucky (BR 28)" in text

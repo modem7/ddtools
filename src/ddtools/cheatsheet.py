@@ -53,6 +53,10 @@ SKILLS = (
 COINS = ("CP", "SP", "EP", "GP", "PP")
 CASTING = {"1A": "Actions", "1BA": "Bonus actions", "1R": "Reactions"}
 TURN_ORDER = ("Actions", "Bonus actions", "Reactions")
+TIME_WORDS = {"1A": "Action", "1BA": "Bonus", "1R": "Reaction"}
+# The export's proficiency letters, as marks, and what each mark means.
+MARKS = {"P": "•", "E": "••", "H": "½"}
+MARK_MEANINGS = {"•": "proficient", "••": "expertise", "½": "half"}
 
 # The words a title may leave in lower case.
 SMALL_WORDS = frozenset("a an and as at by for from in of on or per the to vs with".split())
@@ -83,6 +87,26 @@ def _fields(sheet: Sheet) -> dict[str, str]:
 
 def _cell(text: str, limit: int = CELL_LIMIT) -> str:
     return escape(short(text, limit))
+
+
+def _time(text: str) -> str:
+    """A casting time as words: "1BA" is "Bonus", "10m" is "10 min"."""
+    if found := re.fullmatch(r"(\d+)([mh])", text):
+        return f"{found[1]} {'min' if found[2] == 'm' else 'hr'}"
+    return TIME_WORDS.get(text, text)
+
+
+def _heading(text: str) -> str:
+    """A features heading, which the export writes in capitals. The species or class keeps
+    its capitals; "features" and "species traits" do not take any."""
+    words = text.lower().split()
+    plain = 2 if words[-2:] == ["species", "traits"] else 1 if words[-1:] == ["features"] else 0
+    named = len(words) - plain
+    out = [
+        word if i >= named or (i and word in SMALL_WORDS) else word.capitalize()
+        for i, word in enumerate(words)
+    ]
+    return " ".join(out)
 
 
 def _is_name(text: str) -> bool:
@@ -136,7 +160,7 @@ def _features(text: str) -> dict[str, list[str]]:
     for raw in text.splitlines():
         line = raw.strip()
         if found := HEADING.match(line):
-            group = found[1].capitalize()
+            group = _heading(found[1])
             continue
         starred = line.startswith("* ") and "•" in line
         if not starred and not line.startswith("|"):
@@ -215,7 +239,6 @@ def _grid(fields: dict[str, str], levels: list[Level]) -> list[ps.Flowable]:
         for label, key in (
             ("AC", "ac"),
             ("HP", "maxhp"),
-            ("Speed", "speed"),
             ("Initiative", "init"),
             ("Proficiency", "profbonus"),
             ("Hit dice", "total"),
@@ -233,14 +256,18 @@ def _grid(fields: dict[str, str], levels: list[Level]) -> list[ps.Flowable]:
         ("Passive Investigation", "passive3"),
     ):
         pairs.append((label, fields.get(key, "")))
-    pairs += [(level, slots) for level, slots, _ in levels if slots]
 
     cells = [[f"<b>{_cell(k)}</b>", _cell(v)] for k, v in pairs if v]
-    if not cells:
-        return []
-    cells += [["", ""]] * (-len(cells) % 3)
-    rows = [sum(cells[i : i + 3], []) for i in range(0, len(cells), 3)]
-    return [_table(rows, [29, 22, 29, 22, 29, 39], header=False)]
+    out: list[ps.Flowable] = []
+    if cells:
+        cells += [["", ""]] * (-len(cells) % 3)
+        rows = [sum(cells[i : i + 3], []) for i in range(0, len(cells), 3)]
+        out.append(_table(rows, [29, 22, 29, 22, 29, 39], header=False))
+    slots = " · ".join(f"{level} {count}" for level, count, _ in levels if count)
+    for label, value in (("Speed", fields.get("speed", "")), ("Spell slots", slots)):
+        if value:
+            out.append(ps.P(f"<b>{label}</b> {_cell(value, LINE_LIMIT)}"))
+    return out
 
 
 def _abilities(fields: dict[str, str]) -> list[ps.Flowable]:
@@ -251,7 +278,9 @@ def _abilities(fields: dict[str, str]) -> list[ps.Flowable]:
     saves = []
     for label, key in ABILITIES:
         marker = fields.get(f"{key}prof", "")
-        saves.append(f"{fields.get(f'st {label.casefold()}', '')} {marker}".strip())
+        saves.append(
+            f"{fields.get(f'st {label.casefold()}', '')} {MARKS.get(marker, marker)}".strip()
+        )
     rows.append(["Save", *saves])
     rows = [[row[0], *map(_cell, row[1:])] for row in rows if any(row[1:])]
     if rows:
@@ -259,15 +288,21 @@ def _abilities(fields: dict[str, str]) -> list[ps.Flowable]:
         out.append(_table([head, *rows], [17, *[25.5] * 6]))
 
     skills = []
+    used = {MARKS.get(fields.get(f"{key}prof", ""), "") for _, key in ABILITIES}
     for label, key in SKILLS:
         if value := fields.get(key, ""):
             marker = fields.get(f"{key}prof", "")
+            marker = MARKS.get(marker, marker)
+            used.add(marker)
             skills.append(_cell(f"{marker} {label} {value}"))
     if skills:
         down = -(-len(skills) // 3)
         skills += [""] * (down * 3 - len(skills))
         rows = [[skills[r], skills[r + down], skills[r + 2 * down]] for r in range(down)]
         out += [ps.Spacer(1, 4), _table(rows, [56.6] * 3, header=False)]
+    key_line = [f"{mark} {meaning}" for mark, meaning in MARK_MEANINGS.items() if mark in used]
+    if key_line and out:
+        out.append(ps.P("   ".join(key_line), ps.small))
     return _section("Abilities and skills", *out)
 
 
@@ -320,7 +355,7 @@ def _spell_row(spell: dict[str, str]) -> list[str]:
     return [
         _cell(prepared, 10),
         _cell(spell["name"], NAME_LIMIT),
-        _cell(spell["castingtime"], 20),
+        _cell(_time(spell["castingtime"]), 20),
         _cell(spell["range"], 30),
         _cell(spell["savehit"], 20),
         _cell(duration, 30),
@@ -341,7 +376,7 @@ def _spell_table(levels: list[Level]) -> list[ps.Flowable]:
         rows += [_spell_row(spell) for spell in spells]
     if not headings:
         return []
-    table = _table(rows, [20, 32, 13, 21, 17, 26, 14, 27])
+    table = _table(rows, [20, 30, 17, 21, 16, 26, 13, 27])
     for row in headings:
         table.setStyle(
             ps.TableStyle(
