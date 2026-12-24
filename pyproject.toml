@@ -63,4 +63,5 @@ module = ["reportlab.*", "pypdfium2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# web/tests/test_browser.py is a script of its own: it needs a browser and a built site.
+testpaths = ["tests", "web/tests/test_assemble.py"]

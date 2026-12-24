@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ddsheets: party workbooks from your character sheets</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>ddsheets</h1>
+  <button type="button" id="theme">Light theme</button>
+</header>
+<main>
+  <p>A party workbook for each player, filled in from their character sheet. 5E compatible.</p>
+  <p class="note">Your sheets stay on this device: nothing you add is uploaded or sent anywhere.</p>
+  <noscript><p class="note">This page needs JavaScript. Please switch it on and reload.</p></noscript>
+
+  <section aria-labelledby="export-heading">
+    <h2 id="export-heading">Export your sheet</h2>
+    <ol>
+      <li>Open your character on D&amp;D Beyond.</li>
+      <li>Choose <strong>Export to PDF</strong> and save the file.</li>
+      <li>Add it below, with the rest of the party's sheets if you have them.</li>
+    </ol>
+    <p class="hint">A workbook takes only names, player name, species, class and level from the sheets. Nobody's backstory or notes are copied.</p>
+  </section>
+
+  <section id="drop" aria-labelledby="sheets-heading">
+    <h2 id="sheets-heading">Your sheets</h2>
+    <label for="files">Choose sheet PDFs, or drop them here</label>
+    <input type="file" id="files" accept=".pdf,application/pdf" multiple>
+    <p id="status" role="status">Getting ready. This can take a little while the first time.</p>
+    <div id="errors" role="alert"></div>
+    <ul id="sheets"></ul>
+  </section>
+
+  <section aria-labelledby="game-heading">
+    <h2 id="game-heading">About your game (optional)</h2>
+    <label for="campaign_line">Campaign line</label>
+    <p class="hint" id="campaign-hint">One line about the campaign.</p>
+    <input type="text" id="campaign_line" maxlength="200" aria-describedby="campaign-hint">
+    <label for="not_allowed">What is not allowed</label>
+    <p class="hint" id="not-allowed-hint">Rules, books or options your table does not use.</p>
+    <textarea id="not_allowed" rows="3" maxlength="600" aria-describedby="not-allowed-hint"></textarea>
+    <label for="battlefield">Where the party usually fights</label>
+    <p class="hint" id="battlefield-hint">For example tunnels, ships or open country.</p>
+    <input type="text" id="battlefield" maxlength="200" aria-describedby="battlefield-hint">
+  </section>
+
+  <section aria-labelledby="download-heading">
+    <h2 id="download-heading">Download</h2>
+    <p id="no-downloads" class="hint">Add a sheet to get its workbook.</p>
+    <div id="downloads" class="buttons"></div>
+  </section>
+</main>
+<footer>
+  <p>Unofficial. Not approved or endorsed by Wizards of the Coast.</p>
+</footer>
+</body>
+</html>

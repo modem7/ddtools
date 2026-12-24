@@ -1,0 +1,78 @@
+:root {
+  color-scheme: dark;
+  --bg: #14171c;
+  --card: #1d2229;
+  --field: #111418;
+  --text: #e8eaed;
+  --muted: #a9b0ba;
+  --line: #6f7a88;
+  --accent: #f0a070;
+  --on-accent: #1b0f08;
+  --error: #ff9c94;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --card: #fff;
+  --field: #fff;
+  --text: #1a1d21;
+  --muted: #4f5762;
+  --line: #858d98;
+  --accent: #8a2a12;
+  --on-accent: #fff;
+  --error: #a4160c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 1rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.45 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+header, main, footer { max-width: 46rem; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+h1 { font-size: 1.6rem; margin: 0; }
+h2 { font-size: 1.2rem; margin: 0 0 0.75rem; }
+footer { color: var(--muted); font-size: 0.875rem; }
+.note { border-left: 4px solid var(--accent); padding: 0.5rem 0.75rem; background: var(--card); }
+section { background: var(--card); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; }
+#drop { border: 2px dashed var(--line); }
+#drop.over { border-color: var(--accent); }
+label { display: block; font-weight: 600; margin: 0.75rem 0 0.25rem; }
+.hint { color: var(--muted); font-size: 0.875rem; margin: 0 0 0.35rem; }
+input, textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+}
+textarea { resize: vertical; }
+button, input::file-selector-button {
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: bold; }
+button:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#errors ul { border: 2px solid var(--error); border-radius: 6px; color: var(--error); padding: 0.5rem 0.75rem 0.5rem 2rem; }
+#sheets { list-style: none; margin: 0; padding: 0; }
+#sheets li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding: 0.6rem 0;
+}
+#sheets span { display: block; color: var(--muted); }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
