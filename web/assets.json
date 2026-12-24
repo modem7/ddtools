@@ -1,0 +1,12 @@
+[
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js", "sha256": "d4e1e0f06c29162eadf0c3f323c746884242b257d1faa94760442a4ac929e9a1", "dest": "pyodide/pyodide.js"},
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.asm.mjs", "sha256": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972", "dest": "pyodide/pyodide.asm.mjs"},
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.asm.wasm", "sha256": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329", "dest": "pyodide/pyodide.asm.wasm"},
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/python_stdlib.zip", "sha256": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28", "dest": "pyodide/python_stdlib.zip"},
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide-lock.json", "sha256": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010", "dest": "pyodide/pyodide-lock.json"},
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pillow-12.2.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "sha256": "e29838b7a756e4ee0f27a9cfa9a387ee0dfa2e9dd44be2dd595130b9f9d93ac3", "dest": "pyodide/pillow-12.2.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl"},
+  {"url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "sha256": "a05d2a48c13ed72a8c60c73b30b753a25c3a591bb66c15428b7e95e69a9e806f", "dest": "pyodide/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl"},
+  {"url": "https://files.pythonhosted.org/packages/41/aa/4816e6962bf88ec5c73185a5bd2b5185cfe76c1768c26ab2977e46950064/reportlab-5.2.0-py3-none-any.whl", "sha256": "f4a845887546f3df3fe67b5efc48742daa3bf5540a756921e1e3253f0cd70629", "dest": "pyodide/reportlab-5.2.0-py3-none-any.whl"},
+  {"url": "https://files.pythonhosted.org/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl", "sha256": "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7", "dest": "pyodide/pypdf-7.4.2-py3-none-any.whl"},
+  {"url": "https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl", "sha256": "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132", "dest": "pyodide/charset_normalizer-3.5.3-py3-none-any.whl"}
+]

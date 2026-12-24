@@ -10,16 +10,21 @@ Form fields have stable, versioned names (``v1.s<section>.<label>``, see
 The workbook is a cover, the numbered sections in ``SECTIONS`` (each a heading plus a
 builder function), and a closing "Hand It to Claude" section.
 
+The ``attach`` variant (``ddtools.webapp``) is for a player who attaches their own
+exported sheet instead of linking to D&D Beyond: it has no links, and its party table
+is all that Claude is told about the teammates.
+
 Run as a document script: ``script: ddtools:workbook`` in ``character.yaml``.
 """
 
 from __future__ import annotations
 
 import textwrap
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
+from xml.sax.saxutils import escape
 
 from ddtools.config import (
     Character,
@@ -68,6 +73,11 @@ step = ParagraphStyle("step", parent=body, fontName="DVB", textColor=ACCENT, spa
 EX_BG = colors.HexColor("#f5f0ea")
 EX_EDGE = MUTED
 
+# Section 1 labels that can be prefilled.
+NAME_LABEL = "Character name"
+PLAYER_LABEL = "Player name (and what to call you)"
+CLASS_LABEL = "Race / class / subclass / level  (e.g. “Human Gunslinger, High Roller, level 3”)"
+
 
 @dataclass
 class _Workbook:
@@ -78,11 +88,26 @@ class _Workbook:
     options: dict[str, Any]  # campaign.workbook
     party: list[PartyMember]  # teammates still in the party
     section: int = 0
+    attach: bool = False  # the player attaches their own exported sheet: no links
+    prefill: Mapping[str, str] = field(default_factory=dict)  # section 1 label -> value
 
     @classmethod
-    def of(cls, ch: Character) -> _Workbook:
+    def of(
+        cls, ch: Character, *, attach: bool = False, prefill: Mapping[str, str] | None = None
+    ) -> _Workbook:
         party = [p for p in ch.campaign.get("party") or [] if is_present(ch, p["name"])]
-        return cls(ch, ch.campaign.get("workbook") or {}, party)
+        options = ch.campaign.get("workbook") or {}
+        return cls(ch, options, party, attach=attach, prefill=prefill or {})
+
+    def markup(self, text: str) -> str:
+        """Text for a Paragraph. With ``attach`` it came from an uploaded sheet, so it is
+        escaped; a campaign's own text may hold markup on purpose."""
+        return escape(text) if self.attach else text
+
+    @property
+    def alone(self) -> bool:
+        """An attach workbook made from one sheet: there is nobody else to ask about."""
+        return self.attach and not self.party
 
     @property
     def first(self) -> str:
@@ -90,7 +115,9 @@ class _Workbook:
         return self.ch.name.split(" ")[0]
 
     def field(self, label: str, lines: int = 3) -> Field:
-        return Field(label, lines, key=field_key(self.section, label))
+        value = self.prefill.get(label, "") if self.section == 1 else ""
+        key = field_key(self.section, label)
+        return Field(label, lines, key=key, value=value)
 
     def ticks(self, options: Sequence[str], cols: int = 3, **kw: float) -> Ticks:
         return Ticks(options, cols, key=field_key(self.section, options[0]), **kw)
@@ -105,6 +132,8 @@ class _Section(NamedTuple):
     build: Callable[[_Workbook], list[Flowable]]
     why: str
     skip: str | None = None
+    why_attach: str | None = None  # replaces ``why`` in the attach variant
+    why_alone: str | None = None  # replaces ``why`` when the attach variant has one sheet
 
 
 def example(t: str) -> Table:
@@ -142,7 +171,9 @@ def _cover(wb: _Workbook) -> list[Flowable]:
                     small,
                 ),
                 P(
-                    "<b>2.</b> Give it to Claude (claude.ai) with your <b>D&amp;D Beyond link</b>, and paste the prompt from the last page.",
+                    "<b>2.</b> Give it to Claude (claude.ai) with your <b>exported character sheet</b> (PDF), and paste the prompt from the last page."
+                    if wb.attach
+                    else "<b>2.</b> Give it to Claude (claude.ai) with your <b>D&amp;D Beyond link</b>, and paste the prompt from the last page.",
                     small,
                 ),
                 P(
@@ -186,7 +217,13 @@ def _cover(wb: _Workbook) -> list[Flowable]:
         table(
             [
                 ["", "Do this", "Section"],
-                ["☐", "Paste your D&amp;D Beyond link (and set the character to Public)", "1"],
+                [
+                    "☐",
+                    "Export your character sheet as a PDF, ready to attach"
+                    if wb.attach
+                    else "Paste your D&amp;D Beyond link (and set the character to Public)",
+                    "1",
+                ],
                 ["☐", "Paste your backstory, even a rough one", "3"],
                 ["☐", "Tick what you want from your character, and what you find hard", "4"],
             ],
@@ -243,14 +280,16 @@ def _cover(wb: _Workbook) -> list[Flowable]:
         )
     )
 
+    guide = "A guide with" if wb.attach else f"The same kind of guide {wb.first}’s player has:"
+    others = "" if wb.alone else " your relationships with each teammate,"
     out.append(Spacer(1, 6))
     out.append(
         box(
             [
                 P(
-                    f"<b>What you get back.</b> The same kind of guide {wb.first}’s player has: a quick-start summary, a <b>combat cheat sheet</b> for "
-                    "your current level, a levelling plan, <b>how to play your character</b> (especially in party scenes), your relationships "
-                    "with each teammate, and a <b>DM notes</b> section with story hooks. You can also ask for a short <b>party handout</b> "
+                    f"<b>What you get back.</b> {guide} a quick-start summary, a <b>combat cheat sheet</b> for "
+                    "your current level, a levelling plan, <b>how to play your character</b> (especially in party scenes),"
+                    f"{others} and a <b>DM notes</b> section with story hooks. You can also ask for a short <b>party handout</b> "
                     "(no spoilers) and a separate <b>DM brief</b>.",
                     small,
                 )
@@ -262,13 +301,25 @@ def _cover(wb: _Workbook) -> list[Flowable]:
 
 def _basics(wb: _Workbook) -> list[Flowable]:
     out: list[Flowable] = []
-    out.append(wb.field("Character name", 1))
-    out.append(wb.field("Player name (and what to call you)", 1))
-    out.append(
-        wb.field(
-            "Race / class / subclass / level  (e.g. “Human Gunslinger, High Roller, level 3”)", 1
+    out.append(wb.field(NAME_LABEL, 1))
+    out.append(wb.field(PLAYER_LABEL, 1))
+    out.append(wb.field(CLASS_LABEL, 1))
+    if wb.attach:
+        out.append(Spacer(1, 4))
+        out.append(
+            box(
+                [
+                    P("<b>Attach your character sheet</b>", body),
+                    P(
+                        "On D&amp;D Beyond, open your character and choose <b>Export to PDF</b>. Attach that file when you give "
+                        "Claude this workbook. Attach <b>your own</b> sheet only, never a teammate’s: theirs holds their secrets.",
+                        small,
+                    ),
+                ],
+                bg=WARN_BG,
+            )
         )
-    )
+        return out
     out.append(wb.field("D&D Beyond link  (e.g. https://www.dndbeyond.com/characters/12345678)", 1))
     out.append(Spacer(1, 4))
     out.append(
@@ -513,7 +564,8 @@ def _people(wb: _Workbook) -> list[Flowable]:
     return out
 
 
-def _party(wb: _Workbook) -> list[Flowable]:
+def _linked_party(wb: _Workbook) -> list[Flowable]:
+    """The teammates with their D&D Beyond links."""
     out: list[Flowable] = []
     out.append(
         P(
@@ -542,19 +594,68 @@ def _party(wb: _Workbook) -> list[Flowable]:
             [34, 86, 50],
         )
     )
-    out.append(Spacer(1, 4))
-    out.append(P("For each teammate (skip yourself), answer any of these:", body))
-    out.extend(
-        bl(
-            [
-                "What do you <b>think of them</b>? (Trust, annoyed by, impressed by, protective of, suspicious of…)",
-                "What would you <b>tease them about</b>? What would you <b>ask them</b>?",
-                "What could you <b>do together</b> in a fight? (Combos, protecting each other, covering weaknesses)",
-            ]
-        )
+    return out
+
+
+def _listed_party(wb: _Workbook) -> list[Flowable]:
+    """The teammates as their sheets describe them, for the attach variant."""
+    intro = (
+        "Your teammates, from the sheets that were added. Claude reads this table, so you don’t need their sheets."
+        if wb.party
+        else "Only your own sheet was added, so the table lists just you. In the box below, write how you get on with others, if you like."
     )
-    for who in [wb.first] + [p["name"].split(" ")[0] for p in wb.party]:
-        out.append(wb.field(who, 2))
+    rows = [(wb.ch.name, wb.ch.party_summary)]
+    rows += [(p["name"], p.get("summary", "")) for p in wb.party]
+    return [
+        P(intro, body),
+        table(
+            [
+                ["Character", "What we know"],
+                *[[f"<b>{wb.markup(name)}</b>", wb.markup(what)] for name, what in rows],
+            ],
+            [50, 120],
+        ),
+    ]
+
+
+def _teammate_fields(wb: _Workbook) -> list[Field]:
+    """A box for the character and for each teammate, labelled by first name."""
+    names = [wb.ch.name] + [p["name"] for p in wb.party]
+    firsts = [name.split(" ")[0] for name in names]
+    if not wb.attach:
+        return [wb.field(first, 2) for first in firsts]
+    # Uploaded sheets can share a name, and a field name must be unique: use the full
+    # name where first names clash, then a number.
+    slugs = [field_key(wb.section, first) for first in firsts]
+    used: set[str] = set()
+    out = []
+    for name, first, slug in zip(names, firsts, slugs, strict=True):
+        label = name if slugs.count(slug) > 1 else first
+        base = field_key(wb.section, label)
+        key, text, n = base, label, 1
+        while key in used:
+            n += 1
+            key, text = f"{base}-{n}", f"{label} ({n})"
+        used.add(key)
+        out.append(Field(text, 2, key=key))
+    return out
+
+
+def _party(wb: _Workbook) -> list[Flowable]:
+    out = _listed_party(wb) if wb.attach else _linked_party(wb)
+    out.append(Spacer(1, 4))
+    if not wb.alone:
+        out.append(P("For each teammate (skip yourself), answer any of these:", body))
+        out.extend(
+            bl(
+                [
+                    "What do you <b>think of them</b>? (Trust, annoyed by, impressed by, protective of, suspicious of…)",
+                    "What would you <b>tease them about</b>? What would you <b>ask them</b>?",
+                    "What could you <b>do together</b> in a fight? (Combos, protecting each other, covering weaknesses)",
+                ]
+            )
+        )
+    out.extend(_teammate_fields(wb))
     out.append(Spacer(1, 3))
     out.append(
         example(
@@ -626,19 +727,107 @@ def _dm_questions(wb: _Workbook) -> list[Flowable]:
             3,
         )
     )
+    facts = wb.ch.campaign.get("facts") or []
+    if wb.attach and not facts:
+        return out
     out.append(Spacer(1, 3))
     out.append(P("Campaign Facts (so Claude gets them right)", h2))
     out.append(
         table(
-            [
-                ["", ""],
-                *[[f"<b>{f['label']}</b>", f["text"]] for f in wb.ch.campaign.get("facts") or []],
-            ],
+            [["", ""], *[[f"<b>{f['label']}</b>", f["text"]] for f in facts]],
             [30, 140],
             header=False,
         )
     )
     return out
+
+
+def _wrapped(text: str, first: str, rest: str) -> list[str]:
+    """A prompt line wrapped to the code block, for text typed by whoever uses the page."""
+    return textwrap.wrap(text, 73, initial_indent=first, subsequent_indent=rest)
+
+
+def _prompt(wb: _Workbook) -> list[str]:
+    """The main prompt to paste into Claude."""
+    attached = "I've attached my filled-in character workbook"
+    attached += " and my own exported character sheet." if wb.attach else "."
+    if wb.alone:
+        sheets = ["I only added my own sheet: ask me about the rest of my party."]
+    elif wb.attach:
+        sheets = [
+            "My party is in the table in section 9 of the workbook. You have my own",
+            "character sheet only, not my teammates'.",
+        ]
+    else:
+        sheets = [
+            "My character: https://www.dndbeyond.com/characters/[your ID]",
+            "(If you can't open that page, try:",
+            " https://character-service.dndbeyond.com/character/v5/character/[your ID] )",
+            "",
+            "My party (read their sheets too):",
+            f" {wb.ch.name:<20}https://www.dndbeyond.com/characters/{wb.ch.dndbeyond_id}",
+            *[
+                f" {p['name']:<20}https://www.dndbeyond.com/characters/{p['dndbeyond_id']}"
+                for p in wb.party
+            ],
+        ]
+    fighting = ["    reaction)"]
+    if battlefield := wb.options.get("battlefield"):
+        text = f"reaction), including where I'm fighting on {battlefield}"
+        fighting = _wrapped(text, "    ", "    ") if wb.attach else [f"    {text}"]
+    if wb.alone:
+        together = [
+            " 5. How I get on with others, with ideas for scenes",
+            " 6. Tactics: how to get the most from my abilities in a group",
+        ]
+    else:
+        together = [
+            " 5. My relationship with each teammate, with ideas for scenes",
+            " 6. Party tactics: combos and how we cover each other",
+        ]
+    allowed = " - Only use content the campaign allows"
+    allowed += f" ({wb.options['not_allowed']})." if wb.options.get("not_allowed") else "."
+    return [
+        *textwrap.wrap(
+            f"I play [character name] in {wb.options.get('campaign_line', 'a D&D 5e campaign')}. "
+            + attached,
+            73,
+        ),
+        "",
+        *sheets,
+        "",
+        "Please make me a character guide as a PDF, with:",
+        " 1. A one-page summary of who my character is and where I am now",
+        " 2. A combat cheat sheet for my current level (action, bonus action,",
+        *fighting,
+        " 3. A levelling plan for the next few levels, with reasons",
+        " 4. How to play my character: personality, voice, example lines,",
+        "    and go-to moves for when I'm stuck in a scene",
+        *together,
+        " 7. DM notes: key NPCs, story hooks, my secrets, open questions",
+        "",
+        "How to build it:",
+        " - Read my sheet, and the campaign guide if I've attached it. Where",
+        "   they disagree, follow my sheet and list it as a question for the DM.",
+        *(_wrapped(allowed.strip(), " ", "   ") if wb.attach else [allowed]),
+        " - Give your own recommendations with reasons, even if they differ",
+        "   from any build guide I mention.",
+        " - If a rule is unclear, write your assumption and mark it 'check with",
+        "   DM'. Don't invent things the DM decides: leave [placeholders].",
+        " - Look up setting lore only where it helps role-play or DM hooks.",
+        "",
+        "Layout:",
+        " - A4, clear headings, and the same structure in every section.",
+        " - A TL;DR at the top. Short sentences, one idea per bullet, tables",
+        "   instead of long paragraphs, bold key words, plain language.",
+        "   Explain any jargon the first time it appears.",
+        " - Put the combat cheat sheet on its own page(s) so I can print it.",
+        " - British English.",
+        " - Before giving me the PDF, render each page and check for cut-off",
+        "   text, headings stranded at the bottom of a page, and big gaps.",
+        "",
+        "Ask me about anything missing before you guess.",
+    ]
 
 
 def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
@@ -658,10 +847,12 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
                 ["Claude needs to…", "What to do"],
                 [
                     "<b>Read your character</b>",
-                    "Set your D&amp;D Beyond character to <b>Public</b> (section 1) and include the link",
+                    "Export your character sheet as a PDF (section 1) and attach <b>your own</b> one, never a teammate’s: theirs holds their secrets"
+                    if wb.attach
+                    else "Set your D&amp;D Beyond character to <b>Public</b> (section 1) and include the link",
                 ],
                 [
-                    "<b>Open links and look up lore</b>",
+                    "<b>Look up lore</b>" if wb.attach else "<b>Open links and look up lore</b>",
                     "<b>Claude chat:</b> Settings → Capabilities → turn on <b>web search</b>. <b>Claude Code:</b> nothing to do",
                 ],
                 [
@@ -676,92 +867,45 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
             [44, 126],
         )
     )
-    out.append(P("Then: Paste the Prompt", h2))
-    out.append(
+    paste: list[Flowable] = [P("Then: Paste the Prompt", h2)]
+    paste.append(
         P(
-            "Start a new chat in Claude (or a new Claude Code session), attach this filled-in PDF (or paste your answers), and copy in the prompt below. "
-            "Change anything in [brackets].",
+            "Start a new chat in Claude (or a new Claude Code session), attach this filled-in PDF (or paste your answers)"
+            + (" and your own exported sheet, then" if wb.attach else ", and")
+            + " copy in the prompt below. Change anything in [brackets].",
             body,
         )
     )
-    out.append(Spacer(1, 3))
-    out.append(
-        code(
-            [
-                *textwrap.wrap(
-                    f"I play [character name] in {wb.options.get('campaign_line', 'a D&D 5e campaign')}. "
-                    "I've attached my filled-in character workbook.",
-                    73,
-                ),
-                "",
-                "My character: https://www.dndbeyond.com/characters/[your ID]",
-                "(If you can't open that page, try:",
-                " https://character-service.dndbeyond.com/character/v5/character/[your ID] )",
-                "",
-                "My party (read their sheets too):",
-                f" {wb.ch.name:<20}https://www.dndbeyond.com/characters/{wb.ch.dndbeyond_id}",
-                *[
-                    f" {p['name']:<20}https://www.dndbeyond.com/characters/{p['dndbeyond_id']}"
-                    for p in wb.party
-                ],
-                "",
-                "Please make me a character guide as a PDF, with:",
-                " 1. A one-page summary of who my character is and where I am now",
-                " 2. A combat cheat sheet for my current level (action, bonus action,",
-                *(
-                    [f"    reaction), including where I'm fighting on {wb.options['battlefield']}"]
-                    if wb.options.get("battlefield")
-                    else ["    reaction)"]
-                ),
-                " 3. A levelling plan for the next few levels, with reasons",
-                " 4. How to play my character: personality, voice, example lines,",
-                "    and go-to moves for when I'm stuck in a scene",
-                " 5. My relationship with each teammate, with ideas for scenes",
-                " 6. Party tactics: combos and how we cover each other",
-                " 7. DM notes: key NPCs, story hooks, my secrets, open questions",
-                "",
-                "How to build it:",
-                " - Read my sheet, and the campaign guide if I've attached it. Where",
-                "   they disagree, follow my sheet and list it as a question for the DM.",
-                " - Only use content the campaign allows"
-                + (f" ({wb.options['not_allowed']})." if wb.options.get("not_allowed") else "."),
-                " - Give your own recommendations with reasons, even if they differ",
-                "   from any build guide I mention.",
-                " - If a rule is unclear, write your assumption and mark it 'check with",
-                "   DM'. Don't invent things the DM decides: leave [placeholders].",
-                " - Look up setting lore only where it helps role-play or DM hooks.",
-                "",
-                "Layout:",
-                " - A4, clear headings, and the same structure in every section.",
-                " - A TL;DR at the top. Short sentences, one idea per bullet, tables",
-                "   instead of long paragraphs, bold key words, plain language.",
-                "   Explain any jargon the first time it appears.",
-                " - Put the combat cheat sheet on its own page(s) so I can print it.",
-                " - British English.",
-                " - Before giving me the PDF, render each page and check for cut-off",
-                "   text, headings stranded at the bottom of a page, and big gaps.",
-                "",
-                "Ask me about anything missing before you guess.",
-            ]
-        )
-    )
+    paste.append(Spacer(1, 3))
+    paste.append(code(_prompt(wb)))
+    # An uploader's long options can push the block over the page: take its heading with it.
+    out.extend([KeepTogether(paste)] if wb.attach else paste)
     out.append(Spacer(1, 6))
     out.append(
         KeepTogether(
             [
                 P("One More: All Three PDFs at Once", h2),
                 P(
-                    f"Want the full set, like {wb.first}’s player has? Use this after the main prompt (or instead of it):",
+                    (
+                        "Want the full set?"
+                        if wb.attach
+                        else f"Want the full set, like {wb.first}’s player has?"
+                    )
+                    + " Use this after the main prompt (or instead of it):",
                     body,
                 ),
                 Spacer(1, 3),
                 code(
                     [
-                        "Using my workbook and the D&D Beyond links, create THREE separate PDFs,",
+                        "Using my workbook and my own exported sheet, create THREE separate PDFs,"
+                        if wb.attach
+                        else "Using my workbook and the D&D Beyond links, create THREE separate PDFs,",
                         "all in the same style:",
                         "",
                         " 1. PERSONAL GUIDE: everything, for me. Summary, combat cheat sheet,",
-                        "    levelling plan, how to play my character, teammates, tactics,",
+                        "    levelling plan, how to play my character, relationships, tactics,"
+                        if wb.alone
+                        else "    levelling plan, how to play my character, teammates, tactics,",
                         "    DM notes and open questions.",
                         "",
                         " 2. PARTY HANDOUT (2-3 pages): safe to share with the group. Who my",
@@ -792,10 +936,18 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
         table(
             [
                 ["Ask for", "Prompt"],
-                [
-                    "<b>A party overview</b>",
-                    f"“Read all {links} D&amp;D Beyond links and give me a party overview: who does what, gaps we have, and combos between us.”",
-                ],
+                *(
+                    []
+                    if wb.alone
+                    else [
+                        [
+                            "<b>A party overview</b>",
+                            "“Using the party table in my workbook, give me a party overview: who does what, gaps we have, and combos between us.”"
+                            if wb.attach
+                            else f"“Read all {links} D&amp;D Beyond links and give me a party overview: who does what, gaps we have, and combos between us.”",
+                        ]
+                    ]
+                ),
                 [
                     "<b>A party handout</b>",
                     "“Make a 2-page handout I can share with my party. Nothing from my secrets or DM notes.”",
@@ -817,8 +969,9 @@ def _hand_it_to_claude(wb: _Workbook) -> list[Flowable]:
                     "“Here’s what happened last session: […]. Update my guide and suggest new hooks.”",
                 ],
                 [
-                    "<b>A teammate scene</b>",
-                    "“Give me an in-character conversation starter between my character and [teammate].”",
+                    "<b>A scene</b>" if wb.alone else "<b>A teammate scene</b>",
+                    "“Give me an in-character conversation starter between my character and "
+                    + ("[name].”" if wb.alone else "[teammate].”"),
                 ],
             ],
             [36, 134],
@@ -847,6 +1000,8 @@ SECTIONS = [
         3,
         _basics,
         why="the character sheet does most of the work. Claude can read your D&amp;D Beyond character directly, "
+        "so it knows your stats, spells, items and features without you typing them out.",
+        why_attach="the character sheet does most of the work. Claude can read the sheet you attach, "
         "so it knows your stats, spells, items and features without you typing them out.",
     ),
     _Section(
@@ -913,6 +1068,8 @@ SECTIONS = [
         _party,
         why="party scenes are where most people get stuck. A clear idea of how you feel about each "
         "teammate gives you something to say.",
+        why_alone="party scenes are where most people get stuck. A clear idea of how you act around "
+        "others gives you something to say.",
     ),
     _Section(
         10,
@@ -950,24 +1107,47 @@ SECTIONS = [
 ]
 
 
-def story(ch: Character) -> list[Flowable]:
-    """The workbook's flowables, for a character."""
-    wb = _Workbook.of(ch)
+def story(
+    ch: Character, *, attach: bool = False, prefill: Mapping[str, str] | None = None
+) -> list[Flowable]:
+    """The workbook's flowables, for a character.
+
+    ``attach`` makes the variant for a player who attaches their exported sheet; then all
+    the character's and party's text is escaped. ``prefill`` maps a section 1 field label
+    (``NAME_LABEL``, ``PLAYER_LABEL``, ``CLASS_LABEL``) to the text already in its box.
+    """
+    wb = _Workbook.of(ch, attach=attach, prefill=prefill)
     out = _cover(wb)
     for s in SECTIONS:
         wb.section = s.num
+        if wb.attach and s.why_attach:
+            s = s._replace(why=s.why_attach)
+        if wb.alone and s.why_alone:
+            s = s._replace(why=s.why_alone)
         out += _heading(s)
         out += s.build(wb)
     out += _hand_it_to_claude(wb)
     return out
 
 
-def build_workbook(ch: Character | None = None) -> Path:
+def write_workbook(
+    ch: Character, out: Path, *, attach: bool = False, prefill: Mapping[str, str] | None = None
+) -> Path:
+    """Write the workbook PDF for ``ch`` to ``out``. See ``story`` for the options."""
+    label = f"Your Character Guide — Workbook · {updated_label(ch)}"
+    build(story(ch, attach=attach, prefill=prefill), out, label)
+    return out
+
+
+def build_workbook(
+    ch: Character | None = None,
+    *,
+    attach: bool = False,
+    prefill: Mapping[str, str] | None = None,
+) -> Path:
     """Write the workbook PDF for ``ch`` (default: the character being built)."""
     ch = ch or load_character()
-    out = output_path(ch, FILE)
-    build(story(ch), out, f"Your Character Guide — Workbook · {updated_label(ch)}")
-    return out
+    return write_workbook(ch, output_path(ch, FILE), attach=attach, prefill=prefill)
 
 
 if __name__ == "__main__":

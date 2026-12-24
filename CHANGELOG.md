@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Added:** a web page, <https://ddsheets.modem7.com>: add D&D Beyond PDF exports and
+  download a prefilled party workbook for each character. It runs in your browser, and
+  nothing you add is sent anywhere.
 - **Fixed:** the text boxes in a built PDF no longer stop at 100 characters.
 - **Changed:** `ddtools init` now matches `dnd-campaign-template`: it writes `docs-lint.yml` and
   the `.desloppify/` ignore, puts `_extends` first in `settings.yml` and leaves out the label list

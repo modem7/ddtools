@@ -57,6 +57,19 @@ and printable (ruled boxes).
   Personal guide, party handout (no hints) and DM brief.
 - [h2] Useful Follow-Ups
 
+## Web variant
+
+The web page builds the same sections from the players' exported sheets
+(`write_workbook(..., attach=True)`, see `ddtools.webapp`). It differs like this:
+
+- No D&D Beyond links or Public setting: the player attaches their **own** exported
+  sheet, never a teammate's (theirs holds their secrets).
+- Section 1 comes with the name, player and class line filled in.
+- The party table in section 9 is made from the other sheets (name, species, class),
+  and is all Claude is told about the teammates.
+- With one sheet, the table lists only that player: no per-teammate questions, and the
+  prompt tells Claude to ask about the rest of the party.
+
 ## Rules learned
 
 - Every section follows the same pattern: time estimate, when it's fine to skip,

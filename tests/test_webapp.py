@@ -1,0 +1,305 @@
+"""The web page's side of the workbook: made-up export sheets in, a prefilled workbook out."""
+
+from datetime import date
+
+import pypdf
+import pytest
+
+from ddtools import webapp
+from ddtools.sheetpdf import read_sheet
+from sheet_fixture import make_sheet
+
+TODAY = date(2026, 9, 28)
+PRIVATE = (
+    "AlliesOrganizations",
+    "AdditionalNotes1",
+    "AdditionalNotes2",
+    "Backstory",
+    "PersonalityTraits ",
+    "Ideals",
+    "Bonds",
+    "Flaws",
+    "Appearance",
+)
+NAME = "Character name"
+PLAYER = "Player name (and what to call you)"
+
+
+@pytest.fixture
+def sheets(tmp_path):
+    """Read made-up sheets; each argument is one sheet's fields."""
+
+    def read(*people):
+        out = []
+        for i, fields in enumerate(people):
+            path = make_sheet(tmp_path / f"sheet{i}.pdf", **fields)
+            out.append(read_sheet(path, path.name))
+        return out
+
+    return read
+
+
+def _build(tmp_path, party, index=0, **options):
+    return webapp.workbook_pdf(party, index, options, TODAY, tmp_path / "out")
+
+
+def _text(pdf):
+    return " ".join(" ".join(p.extract_text() for p in pypdf.PdfReader(pdf).pages).split())
+
+
+def _fields(pdf):
+    return pypdf.PdfReader(pdf).get_fields()
+
+
+def _widgets(pdf):
+    return [a.get_object() for p in pypdf.PdfReader(pdf).pages for a in p.get("/Annots", [])]
+
+
+def _by_label(pdf):
+    return {str(f.get("/TU")): str(f.get("/V", "")) for f in _fields(pdf).values()}
+
+
+def _party_fields(pdf):
+    return [
+        (name, str(f.get("/TU"))) for name, f in _fields(pdf).items() if name.startswith("v1.s9.")
+    ]
+
+
+BRAM = {"CharacterName": "Bramble Reed", "RACE": "Elf", "CLASS  LEVEL": "Rogue 3"}
+
+
+def test_web_workbook_is_prefilled(tmp_path, sheets):
+    out = _build(tmp_path, sheets({}, BRAM))
+    values = _by_label(out)
+    assert out.name == "Ash_Vale_Workbook.pdf"
+    assert values[NAME] == "Ash Vale"
+    assert values[PLAYER] == "Sam"
+    assert next(v for k, v in values.items() if k.startswith("Race / class")) == "Human, Fighter 3"
+    text = _text(out)
+    assert "Bramble Reed Elf, Rogue 3" in text
+    assert "updated 28 Sep 2026" in text
+
+
+def test_blank_player_and_species_leave_the_boxes_empty(tmp_path, sheets):
+    out = _build(tmp_path, sheets({"PLAYER NAME": "", "RACE": ""}))
+    values = _by_label(out)
+    assert values[PLAYER] == ""
+    assert next(v for k, v in values.items() if k.startswith("Race / class")) == "Fighter 3"
+
+
+def test_web_workbook_has_no_links(tmp_path, sheets):
+    out = _build(tmp_path, sheets({}, BRAM))
+    text = _text(out)
+    assert "dndbeyond.com" not in text
+    assert "Public" not in text
+    assert "D&D Beyond link" not in text
+    assert "player has" not in text
+    assert "never a teammate’s" in text
+    assert "party table" in text
+    assert "Campaign Facts" not in text
+    assert not any(name.startswith("v1.s1.d-d-beyond-link") for name in _fields(out))
+
+
+def test_options_reach_the_prompt_and_long_ones_are_wrapped(tmp_path, sheets):
+    out = _build(
+        tmp_path,
+        sheets({}),
+        campaign_line="The Salt Road",
+        not_allowed="no marsh " * 20,
+        battlefield="the marsh " * 20,
+    )
+    lines = [line for p in pypdf.PdfReader(out).pages for line in p.extract_text().splitlines()]
+    assert "I play [character name] in The Salt Road." in _text(out)
+    assert _text(out).count("marsh") == 40
+    assert all(len(line) <= 80 for line in lines if "marsh" in line)
+
+
+def test_blank_options_are_absent(tmp_path, sheets):
+    out = _build(tmp_path, sheets({}), campaign_line=" ", not_allowed="", battlefield="  ")
+    text = _text(out)
+    assert "in a D&D 5e campaign." in text
+    assert "where I'm fighting" not in text
+    assert "campaign allows." in text
+
+
+def test_private_fields_never_reach_any_document(tmp_path, sheets):
+    secret = [{name: f"SECRET{n}{i}" for i, name in enumerate(PRIVATE)} for n in ("a", "b")]
+    party = sheets(secret[0], {**BRAM, **secret[1]})
+    assert all("SECRET" not in repr(s) for s in party)
+    for index in range(len(party)):
+        out = _build(tmp_path, party, index)
+        reader = pypdf.PdfReader(out)
+        everything = _text(out) + repr(dict(reader.metadata or {}))
+        everything += "".join(
+            f"{name}{f.get('/V')}{f.get('/DV')}{f.get('/TU')}"
+            for name, f in reader.get_fields().items()
+        )
+        assert "SECRET" not in everything
+        assert b"SECRET" not in out.read_bytes()
+        summary = webapp.summary((tmp_path / f"sheet{index}.pdf").read_bytes(), "x.pdf")
+        assert "SECRET" not in repr(summary)
+
+
+def test_markup_characters_in_a_name_survive(tmp_path, sheets):
+    odd = {"CharacterName": "Zoë <b>& Co", "RACE": "Half<Elf> & Co", "PLAYER NAME": "A&B (Ren)"}
+    party = sheets(odd, BRAM)
+    for index in (0, 1):
+        assert "Zoë <b>& Co Half<Elf> & Co, Fighter 3" in _text(_build(tmp_path, party, index))
+    values = _by_label(_build(tmp_path, party, 0))
+    assert values[NAME] == "Zoë <b>& Co"
+    assert values[PLAYER] == "A&B (Ren)"
+
+
+def test_names_outside_latin_1_build(tmp_path, sheets):
+    long = "Łukasz " + "Wielokrotny " * 12
+    party = sheets({"CharacterName": long, "PLAYER NAME": "Żaneta"})
+    out = _build(tmp_path, party)
+    values = _by_label(out)
+    assert values[NAME] == long.strip()
+    assert values[PLAYER] == "Żaneta"
+    name_box = next(w for w in _widgets(out) if str(w.get("/TU")) == NAME)
+    assert name_box.get("/MaxLen", len(long)) >= len(long.strip())
+
+
+def test_a_curly_apostrophe_is_kept_in_the_box(tmp_path, sheets):
+    out = _build(tmp_path, sheets({"CharacterName": "Kel’Ara", "PLAYER NAME": "D’Arcy"}))
+    values = _by_label(out)
+    assert values[NAME] == "Kel’Ara"
+    assert values[PLAYER] == "D’Arcy"
+    assert "Kel’Ara Human, Fighter 3" in _text(out)
+
+
+def test_same_first_names_give_unique_fields(tmp_path, sheets):
+    party = sheets({}, {"CharacterName": "Ash Brook"}, {"CharacterName": "Ash Brook"}, BRAM)
+    fields = _party_fields(_build(tmp_path, party))
+    assert [label for _, label in fields] == ["Ash Vale", "Ash Brook", "Ash Brook (2)", "Bramble"]
+    assert len({name for name, _ in fields}) == 4
+    out = _build(tmp_path, party)
+    assert len(_fields(out)) == len(_widgets(out)), "no two boxes share a field name"
+
+
+@pytest.mark.parametrize("name", ["Aaaaaaaaaa " * 8, "竜", "Zoë"])
+def test_names_with_the_same_slug_give_unique_fields(tmp_path, sheets, name):
+    other = "Zoé" if name == "Zoë" else name
+    party = sheets({"CharacterName": name}, {"CharacterName": other}, {"CharacterName": other})
+    fields = _party_fields(_build(tmp_path, party))
+    assert len(fields) == 3
+    assert len({n for n, _ in fields}) == 3
+
+
+def test_one_sheet_has_no_teammates(tmp_path, sheets):
+    out = _build(tmp_path, sheets({}))
+    text = _text(out)
+    assert [label for _, label in _party_fields(out)] == ["Ash"]
+    assert "Only your own sheet was added" in text
+    assert "all one" not in text and "Your teammates" not in text
+    section = text[text.index("9. You and the Party") : text.index("10. Running Gags")]
+    assert "skip yourself" not in section
+    assert "teammate" not in section.lower()
+    assert "write how you get on with others" in section
+
+
+def test_teammates_keep_the_section_9_questions(tmp_path, sheets):
+    assert "For each teammate (skip yourself)" in _text(_build(tmp_path, sheets({}, BRAM)))
+
+
+@pytest.mark.parametrize("people", [({},), ({}, BRAM, BRAM)])
+def test_no_text_box_has_a_length_limit(tmp_path, sheets, people):
+    boxes = [w for w in _widgets(_build(tmp_path, sheets(*people))) if w.get("/FT") == "/Tx"]
+    assert len(boxes) > 20
+    assert [str(w.get("/TU")) for w in boxes if "/MaxLen" in w] == []
+
+
+def test_file_names_are_unique_per_index(tmp_path, sheets):
+    party = sheets(
+        {},
+        {},
+        {"CharacterName": "Ash Vale 2"},
+        {"CharacterName": "../<>"},
+    )
+    names = [_build(tmp_path, party, i).name for i in range(len(party))]
+    assert names == [
+        "Ash_Vale_Workbook.pdf",
+        "Ash_Vale_2_Workbook.pdf",
+        "Ash_Vale_2_2_Workbook.pdf",
+        "Character_Workbook.pdf",
+    ]
+
+
+def test_summary_returns_header_fields(tmp_path):
+    data = make_sheet(tmp_path / "a.pdf").read_bytes()
+    assert webapp.summary(data, "a.pdf") == {
+        "name": "Ash Vale",
+        "species": "Human",
+        "classes": "Fighter 3",
+        "level": 3,
+    }
+
+
+LONG = {
+    "CharacterName": "Aldo " * 300,
+    "RACE": "Elf" * 2000,
+    "CLASS  LEVEL": "Fighter 1 / " * 300,
+    "PLAYER NAME": "Sam " * 400,
+}
+LONG_OPTIONS = {
+    "campaign_line": "salt " * 500,
+    "not_allowed": "marsh " * 420,
+    "battlefield": "reed" * 700,
+}
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_very_long_values_build_and_are_shortened(tmp_path, sheets, index):
+    party = sheets(LONG, BRAM)
+    out = _build(tmp_path, party, index, **LONG_OPTIONS)
+    text = _text(out)
+    assert "…" in text
+    assert text.count("marsh") <= 100
+    labels = [label for _, label in _party_fields(out)]
+    assert all(len(label) <= 64 for label in labels)
+    if index == 0:
+        assert _by_label(out)[NAME] == ("Aldo " * 300).strip(), "the box keeps the whole name"
+
+
+def test_very_long_values_on_one_sheet_build(tmp_path, sheets):
+    assert _build(tmp_path, sheets(LONG), **LONG_OPTIONS).is_file()
+
+
+# What may still say "teammate" with one sheet: a warning, and a worked example.
+EXPECTED_TEAMMATE = ("never a teammate’s", "a teammate finding out a big secret")
+
+
+def test_one_sheet_document_assumes_no_teammates(tmp_path, sheets):
+    text = _text(_build(tmp_path, sheets({})))
+    for phrase in EXPECTED_TEAMMATE:
+        text = text.replace(phrase, "")
+    for absent in (
+        "teammate",
+        "table in section 9",
+        "party overview",
+        "between us",
+        "we cover each other",
+    ):
+        assert absent not in text.lower(), absent
+    assert "I only added my own sheet" in text
+    assert "How I get on with others" in text
+
+
+def test_several_sheets_keep_the_teammate_prompts(tmp_path, sheets):
+    text = _text(_build(tmp_path, sheets({}, BRAM)))
+    for phrase in (
+        "your relationships with each teammate",
+        "My party is in the table in section 9",
+        "My relationship with each teammate",
+        "A party overview",
+        "A teammate scene",
+    ):
+        assert phrase in text, phrase
+
+
+def test_the_prompt_stays_with_its_heading_when_options_are_long(tmp_path, sheets):
+    out = _build(tmp_path, sheets({}), **LONG_OPTIONS)
+    pages = [" ".join(p.extract_text().split()) for p in pypdf.PdfReader(out).pages]
+    page = next(p for p in pages if "Then: Paste the Prompt" in p)
+    assert "Ask me about anything missing" in page

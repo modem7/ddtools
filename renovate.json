@@ -1,4 +1,35 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>modem7/renovate-config"]
+  "extends": ["github>modem7/renovate-config"],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/__fixtures__/**"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Web page: Pyodide. Then run web/assemble.py --refresh",
+      "managerFilePatterns": ["/^web/assets\\.json$/"],
+      "matchStrings": ["/pyodide/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/full/"],
+      "depNameTemplate": "pyodide",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "Web page: wheels from PyPI. Then run web/assemble.py --refresh",
+      "managerFilePatterns": ["/^web/assets\\.json$/"],
+      "matchStrings": [
+        "\"url\": \"https://files\\.pythonhosted\\.org/[^\"]+/(?<depName>[A-Za-z0-9_]+)-(?<currentValue>[\\d.]+)-py3"
+      ],
+      "datasourceTemplate": "pypi"
+    }
+  ],
+  "pep723": {
+    "managerFilePatterns": ["/^web/tests/test_browser\\.py$/"]
+  }
 }
