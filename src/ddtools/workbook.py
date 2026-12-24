@@ -730,7 +730,7 @@ def _dm_questions(wb: _Workbook) -> list[Flowable]:
         )
     )
     facts = wb.ch.campaign.get("facts") or []
-    if wb.attach and not facts:
+    if not facts:
         return out
     out.append(Spacer(1, 3))
     out.append(P("Campaign Facts (so Claude gets them right)", h2))
