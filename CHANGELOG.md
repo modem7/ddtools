@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - **Added:** a web page, <https://ddsheets.modem7.com/>: add D&D Beyond PDF exports and
   download a prefilled party workbook for each character. It runs in your browser, and

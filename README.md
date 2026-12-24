@@ -70,7 +70,7 @@ secret and a spell that isn't on the sheet into the party handout, and `check` f
 Python 3.12 or later. The DejaVu fonts the documents use come with the package.
 
 ```bash
-pip install "ddtools @ git+https://github.com/modem7/ddtools.git@v0.3.1"
+pip install "ddtools @ git+https://github.com/modem7/ddtools.git@v0.4.0"
 ddtools --version
 ```
 
