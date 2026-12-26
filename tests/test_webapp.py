@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The web page's documents: made-up export sheets in, a workbook or cheat sheet out."""
 
 import zipfile

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Starter personal guide: every section from the ddtools blueprint personal-guide.md.
 
 Replace each guidance note with the real content. Keep the headings (or rename them

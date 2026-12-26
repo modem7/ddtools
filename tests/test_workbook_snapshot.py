@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The workbook's output, pinned: field names and order, labels, section titles, pages, text.
 
 A change to the workbook's wording or layout must update ``fixtures/workbook_snapshot.json``

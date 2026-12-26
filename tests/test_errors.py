@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The error contract: every reported error is a DdtoolsError, and bad files give messages."""
 
 import json

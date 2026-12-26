@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Render PDF pages to images for checking layouts by eye."""
 
 from __future__ import annotations

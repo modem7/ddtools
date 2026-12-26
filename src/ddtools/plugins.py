@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Plugins: a repo's own package can add commands and sheet-text blocks to ddtools.
 
 A plugin is any installed package with an entry point in the ``ddtools.plugins`` group,

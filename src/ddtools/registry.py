@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The command registry: every ``ddtools <name>`` subcommand, built-in or from a plugin.
 
 ``cli`` and ``plugins`` both use this module, so neither needs the other's internals.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Read a character from the PDF that D&D Beyond's "Export to PDF" makes.
 
 The export keeps its form widgets on each page's annotations and has no /AcroForm, so

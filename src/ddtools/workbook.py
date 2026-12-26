@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The party workbook: a fillable PDF that any player fills in and hands to Claude.
 
 Built from the character's campaign in ``character.yaml``: the party (still in it), the

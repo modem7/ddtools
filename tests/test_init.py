@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """ddtools init: a campaign repo with the repo standard, filled in for its owner."""
 
 import re

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 from ddtools import pdfstyle as ps
 from ddtools.golden import capture, compare, headings_from_script, locate_headings, normalise
 

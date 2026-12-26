@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Text and JSON output for the D&D Beyond commands (summary, diff, watch).
 
 ``cli`` parses the arguments; this module turns the results into what is printed.

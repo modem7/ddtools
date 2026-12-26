@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The workbook's form field names, shared by the builder and ``import-workbook``.
 
 A field is named ``v1.s<section>.<label slug>``. Tick boxes add ``.<n>`` for each option.

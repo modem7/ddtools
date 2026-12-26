@@ -4,7 +4,7 @@
 [![Web page](https://github.com/modem7/ddtools/actions/workflows/pages.yml/badge.svg?branch=master)](https://ddsheets.modem7.com/)
 [![Latest release](https://img.shields.io/github/v/release/modem7/ddtools)](https://github.com/modem7/ddtools/releases/latest)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-[![Licence: MIT](https://img.shields.io/github/license/modem7/ddtools)](LICENSE)
+[![Licence: AGPL v3](https://img.shields.io/github/license/modem7/ddtools)](LICENSE)
 
 Build and check D&D character documents from a D&D Beyond sheet.
 
@@ -304,4 +304,4 @@ mypy
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+[AGPL-3.0-or-later](LICENSE), with attribution terms in [NOTICE](NOTICE). Versions released before the change remain available under MIT.

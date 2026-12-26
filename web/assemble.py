@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Build the folder that is deployed as the web page. Standard library only.
 
     python web/assemble.py --out DIR [--cache DIR]

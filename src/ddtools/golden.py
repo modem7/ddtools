@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Golden-document baselines: record what a PDF looks like, then check a rebuild matches.
 
 A baseline for ``<name>.pdf`` is ``<dest>/<name>.json`` (page count, headings and
