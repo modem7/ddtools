@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Run a character's build scripts to produce its PDFs."""
 
 from __future__ import annotations

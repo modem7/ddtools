@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 from ddtools.checks import find_future_spells, load_spell_names
 from ddtools.secrets import Secret, clean, find_spoilers, load_secrets
 

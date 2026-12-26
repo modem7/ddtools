@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """``ddtools init``: make a folder a campaign repo, filled in for its owner.
 
 The files come from ``ddtools/repo_template`` (dotfiles are stored as ``dot-<name>``).

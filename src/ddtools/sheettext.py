@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Paste-ready text for a character's D&D Beyond description and notes fields.
 
 The source is ``<char_dir>/dndbeyond.yaml``. Allies are generated (one line per party member

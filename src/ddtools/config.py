@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Read and write a character's ``character.yaml``.
 
 Build scripts call ``load_character()`` with no argument: ``ddtools build`` sets

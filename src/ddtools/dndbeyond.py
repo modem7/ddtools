@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Read-only access to D&D Beyond character sheets: fetch, summarise, diff, watch.
 
 Characters must be set to Public on D&D Beyond for the character service to return them.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Workbook field names: one module, used to write a workbook and to read it back."""
 
 from ddtools.workbook_fields import field_key, section_of

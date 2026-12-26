@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Read a filled party workbook back into the repo (``ddtools import-workbook``).
 
 Every answer goes, verbatim and grouped by section, into

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 from PIL import Image
 
 from ddtools.preview import contact_sheet, render_page

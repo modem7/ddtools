@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """A cheat sheet built from one exported sheet, by code alone.
 
 Only the fields named here are read, so a player's notes and backstory cannot reach the

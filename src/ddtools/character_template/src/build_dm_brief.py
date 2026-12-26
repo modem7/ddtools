@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Starter dm brief: every section from the ddtools blueprint dm-brief.md.
 
 Replace each guidance note with the real content. Keep the headings (or rename them

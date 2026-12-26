@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """What the web page calls: D&D Beyond export PDFs in, documents out.
 
 It runs in the player's browser. A workbook takes only the header of each sheet (name,

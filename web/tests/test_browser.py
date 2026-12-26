@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # /// script
 # requires-python = ">=3.12"
 # dependencies = ["playwright==1.66.1", "pypdf==7.4.2", "reportlab==5.2.0"]

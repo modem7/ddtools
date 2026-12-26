@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """A made-up D&D Beyond export, with the real export's field names.
 
 Like the real one, it keeps its widgets on each page's annotations and has no /AcroForm.

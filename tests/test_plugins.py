@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """The plugin hook: a repo's own package can add commands and sheet-text blocks."""
 
 import types
