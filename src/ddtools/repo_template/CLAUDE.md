@@ -9,8 +9,8 @@ only), a party handout (shared with the party), a DM brief (DM only) and the par
 workbook, built with `ddtools` (installed from `requirements.txt`). Run the commands
 yourself (`ddtools summary`, `ddtools check`, …) rather than telling the user to.
 
-Every command and playbook: `ddtools --help`, and the `ddtools` README
-(https://github.com/modem7/ddtools).
+Every command and playbook: `ddtools --help`, and the `ddtools` docs
+(https://github.com/modem7/ddtools/tree/master/docs).
 
 ## First session in a new copy of this repo ("set up this repo")
 
