@@ -53,10 +53,12 @@ It writes a campaign repo, filled in for its owner:
 | `.github/` | Settings, CODEOWNERS, issue and PR templates, auto-assign |
 | Others | `renovate.json`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.claude/settings.json`, MIT licence, CONTRIBUTING |
 
-It records what it was run with in `.ddtools-init.yaml`. Run it again with other values
+It records what it was run with, and a hash of each file it wrote, in `.ddtools-init.yaml`.
+Run it again with other values or a newer `ddtools`
 (say, on your copy of the template repo) and it updates the files still exactly as it
 wrote them, removes ones no longer wanted (FUNDING without `--funding`), and keeps
-anything you edited.
+anything you edited. A repo set up before these hashes keeps a file whose template has
+changed since.
 
 Options: `--public` (default private), `--template` (a GitHub template repository),
 `--extends` (`settings.yml` extends your `.github` repo), `--funding HANDLE` (a Buy Me a

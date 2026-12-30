@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed:** `ddtools init` now updates an untouched file when the template text changes. It
+  records a hash of each file it writes in `.ddtools-init.yaml`. A file that already differs
+  in an older repo has no hash and is still left alone.
 - **Added:** the web page's footer links to the source code and the campaign template on GitHub.
 
 ## 0.5.0

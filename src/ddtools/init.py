@@ -7,7 +7,8 @@ Owner-specific values are filled in: CODEOWNERS, the autoassign assignee, the is
 templates, the security link, ``settings.yml`` and the licence. FUNDING is written only
 with ``--funding``, and ``_extends: .github`` only with ``--extends``.
 
-What it was run with is kept in ``.ddtools-init.yaml``. Run again with other values (a
+What it was run with, and a hash of each file it wrote, are kept in
+``.ddtools-init.yaml``. Run again with other values (a
 friend's copy of the template repo, say), it replaces the files still exactly as it
 wrote them, removes the ones no longer wanted, and never touches a file someone edited.
 Missing files are always filled in.
@@ -15,6 +16,7 @@ Missing files are always filled in.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import date
 from importlib.resources import files
@@ -82,6 +84,24 @@ def _previous(dest: Path) -> dict | None:
     return old if isinstance(old, dict) else None
 
 
+def _hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _recorded(dest: Path, old: dict | None) -> dict[str, str]:
+    """The hashes the marker holds, for paths inside ``dest`` and outside ``.git``."""
+    hashes = (old or {}).get("files")
+    if not isinstance(hashes, dict):
+        return {}
+    root = dest.resolve()
+    out = {}
+    for rel, digest in hashes.items():
+        path = (dest / str(rel)).resolve()
+        if root in path.parents and ".git" not in path.relative_to(root).parts:
+            out[str(rel)] = digest
+    return out
+
+
 def init_repo(dest: PathLike, owner: str, name: str | None = None, *, public: bool = False,
               template: bool = False, extends: bool = False,
               funding: str | None = None) -> dict[str, list[str]]:  # fmt: skip
@@ -97,29 +117,44 @@ def init_repo(dest: PathLike, owner: str, name: str | None = None, *, public: bo
     wanted = _render(opts)
     old = _previous(dest)
     before = _render({**opts, **old}) if old else {}
+    recorded = _recorded(dest, old)
+    hashes: dict[str, str] = {}
     done: dict[str, list[str]] = {
         k: [] for k in ("created", "updated", "removed", "kept", "edited")
     }
-    for rel in sorted(set(wanted) | set(before)):
+    for rel in sorted(set(wanted) | set(before) | set(recorded)):
         target = dest / rel
         text = wanted.get(rel)
         if not target.exists():
             if text is not None:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(text, encoding="utf-8")
+                hashes[rel] = _hash(text)
                 done["created"].append(rel)
             continue
         current = target.read_text(encoding="utf-8")
         if current == text:
+            hashes[rel] = _hash(text)
             continue
-        if rel in before and current == before[rel]:  # still exactly as init wrote it
+        # Still exactly as init wrote it? Markers from before 0.6 have no hashes, so
+        # then compare with what the old options give now.
+        if rel in recorded:
+            ours = _hash(current) == recorded[rel]
+        else:
+            ours = rel in before and current == before[rel]
+        if ours:
             if text is None:
                 target.unlink()
                 done["removed"].append(rel)
             else:
                 target.write_text(text, encoding="utf-8")
+                hashes[rel] = _hash(text)
                 done["updated"].append(rel)
         else:  # changed by hand: edited if init wrote it before, kept if it was already there
-            done["edited" if rel in before else "kept"].append(rel)
-    (dest / MARKER).write_text(yaml.safe_dump(opts, sort_keys=False), encoding="utf-8")
+            if rel in recorded:
+                hashes[rel] = recorded[rel]
+            done["edited" if rel in recorded or rel in before else "kept"].append(rel)
+    marker = yaml.safe_dump(opts, sort_keys=False)
+    marker += yaml.safe_dump({"files": hashes})  # last: ddtools' CI cuts it off to compare
+    (dest / MARKER).write_text(marker, encoding="utf-8")
     return done
