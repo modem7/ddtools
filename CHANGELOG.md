@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- **Changed:** `ddtools` is now licensed AGPL-3.0-or-later (it was MIT). Releases up to 0.5.0
+  stay MIT.
+- **Changed:** the README is shorter; commands, playbooks and plugins are in `docs/`.
 - **Fixed:** `ddtools init` now updates an untouched file when the template text changes. It
   records a hash of each file it writes in `.ddtools-init.yaml`. A file that already differs
   in an older repo has no hash and is still left alone.
