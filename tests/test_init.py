@@ -2,12 +2,13 @@
 # Copyright (c) 2026 Alex Lane (modem7)
 """ddtools init: a campaign repo with the repo standard, filled in for its owner."""
 
+import hashlib
 import re
 from pathlib import Path
 
 import yaml
 
-from ddtools import __version__
+from ddtools import __version__, init
 from ddtools.cli import main
 from ddtools.config import load_character  # noqa: F401  (the repo's characters load)
 
@@ -136,3 +137,98 @@ def test_a_new_repo_builds_a_character(tmp_path, monkeypatch):
     fixture = Path(__file__).parent / "fixtures" / "ddb_min.json"
     (repo / "Mossy_Thistlewick" / "snapshots" / "2026-01-01.json").write_text(fixture.read_text())
     assert main(["check", str(repo / "Mossy_Thistlewick")]) == 0
+
+
+def _change_template(monkeypatch, **changes):
+    """A later ddtools: the same template files with these rendered differently (None: gone)."""
+    real = init._template_files
+
+    def later():
+        for rel, text in real():
+            if rel not in changes:
+                yield rel, text
+            elif changes[rel] is not None:
+                yield rel, changes[rel]
+
+    monkeypatch.setattr(init, "_template_files", later)
+
+
+def test_a_changed_template_reaches_an_untouched_file(tmp_path, monkeypatch):
+    repo = _template(tmp_path)
+    (repo / "CONTRIBUTING.md").write_text("Ours\n")
+    _change_template(monkeypatch, **{"CLAUDE.md": "New rules\n", "CONTRIBUTING.md": "New\n"})
+    done = init.init_repo(repo, "modem7", "dnd-campaign-template", public=True, template=True,
+                          extends=True, funding="modem7")  # fmt: skip
+    assert (repo / "CLAUDE.md").read_text() == "New rules\n"
+    assert (repo / "CONTRIBUTING.md").read_text() == "Ours\n"
+    assert done["updated"] == ["CLAUDE.md"] and done["edited"] == ["CONTRIBUTING.md"]
+
+
+def test_a_dropped_template_file_goes_only_if_untouched(tmp_path, monkeypatch):
+    repo = _template(tmp_path)
+    (repo / "CONTRIBUTING.md").write_text("Ours\n")
+    _change_template(monkeypatch, **{"CLAUDE.md": None, "CONTRIBUTING.md": None})
+    main(["init", str(repo), "--owner", "ash-vale"])
+    assert not (repo / "CLAUDE.md").exists()
+    assert (repo / "CONTRIBUTING.md").read_text() == "Ours\n"
+
+
+def test_an_edited_file_stays_edited_on_the_next_run(tmp_path, capsys):
+    repo = _template(tmp_path)
+    (repo / "CLAUDE.md").write_text("Ours\n")
+    for _ in range(2):
+        capsys.readouterr()
+        main(["init", str(repo), "--owner", "ash-vale"])
+        assert "Kept CLAUDE.md (edited)" in capsys.readouterr().out
+    assert (repo / "CLAUDE.md").read_text() == "Ours\n"
+
+
+def test_a_file_that_was_there_first_is_never_taken_over(tmp_path, monkeypatch):
+    repo = tmp_path / "my-campaign"
+    repo.mkdir()
+    (repo / "CLAUDE.md").write_text("Mine\n")
+    main(["init", str(repo), "--owner", "ash-vale"])
+    _change_template(monkeypatch, **{"CLAUDE.md": None})
+    main(["init", str(repo), "--owner", "ash-vale"])
+    assert (repo / "CLAUDE.md").read_text() == "Mine\n"
+
+
+def test_a_recorded_path_outside_the_repo_is_left_alone(tmp_path):
+    repo = _template(tmp_path)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep me\n")
+    marker = repo / ".ddtools-init.yaml"
+    data = yaml.safe_load(marker.read_text())
+    digest = hashlib.sha256(b"keep me\n").hexdigest()
+    data["files"].update({"../outside.txt": digest, str(outside): digest})
+    marker.write_text(yaml.safe_dump(data, sort_keys=False))
+    (repo / ".git").mkdir()
+    (repo / ".git/HEAD").write_text("keep me\n")
+    data["files"][".git/HEAD"] = digest
+    marker.write_text(yaml.safe_dump(data, sort_keys=False))
+    main(["init", str(repo), "--owner", "ash-vale"])
+    assert outside.read_text() == "keep me\n"
+    assert (repo / ".git/HEAD").read_text() == "keep me\n"
+
+
+def test_a_marker_without_hashes_still_updates_untouched_files(tmp_path):
+    repo = _template(tmp_path)
+    marker = repo / ".ddtools-init.yaml"
+    data = yaml.safe_load(marker.read_text())
+    del data["files"]
+    marker.write_text(yaml.safe_dump(data, sort_keys=False))
+    (repo / "CONTRIBUTING.md").write_text("Ours\n")
+    main(["init", str(repo), "--owner", "ash-vale"])
+    assert (repo / ".github/CODEOWNERS").read_text().strip() == "* @ash-vale"
+    assert (repo / "CONTRIBUTING.md").read_text() == "Ours\n"
+
+
+def test_undoing_an_edit_lets_the_file_follow_the_template_again(tmp_path, monkeypatch):
+    repo = _template(tmp_path)
+    original = (repo / "CLAUDE.md").read_text()
+    (repo / "CLAUDE.md").write_text("Ours\n")
+    main(["init", str(repo), "--owner", "ash-vale"])
+    (repo / "CLAUDE.md").write_text(original)
+    _change_template(monkeypatch, **{"CLAUDE.md": "New rules\n"})
+    main(["init", str(repo), "--owner", "ash-vale"])
+    assert (repo / "CLAUDE.md").read_text() == "New rules\n"
