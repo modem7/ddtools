@@ -264,6 +264,14 @@ class Page(unittest.TestCase):
         expect(root).to_have_attribute("data-theme", "light")
         expect(self.page.locator("body")).to_have_attribute("data-ready", "true", timeout=READY_MS)
 
+    def test_the_footer_links_to_the_code_and_the_template(self):
+        footer = self.page.locator("footer")
+        links = (("Source code", "ddtools"), ("Campaign template", "dnd-campaign-template"))
+        for name, repo in links:
+            link = footer.get_by_role("link", name=name, exact=True)
+            expect(link).to_have_attribute("href", f"https://github.com/modem7/{repo}")
+        expect(footer.locator("a svg")).to_have_count(2)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])

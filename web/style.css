@@ -56,6 +56,8 @@ h1, h2 { font-weight: 400; }
 h1 { font-size: 1.6rem; margin: 0; }
 h2 { color: var(--heading); font-size: 1.3rem; margin: 0 0 0.75rem; }
 footer { color: var(--muted); font-size: 0.875rem; }
+footer .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+footer a { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--link); }
 .note { border-left: 4px solid var(--accent); border-radius: 4px; padding: 0.5rem 0.75rem; background: var(--surface); }
 section {
   background: var(--surface);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Added:** the web page's footer links to the source code and the campaign template on GitHub.
+
 ## 0.5.0
 
 - **Added:** the web page makes a cheat sheet for each character from their exported
